@@ -13,6 +13,19 @@
       "name": "<shown above the title, optional>",
       "url": "https://example.org/feed/",
       "categories": ["Tiedotteet"]
+    },
+    {
+      "id": "<short stable id>-fb",
+      "type": "facebook",
+      "page_id": "<numeric Page id>",
+      "token_env": "META_PAGE_TOKEN",
+      "skip_links_to": ["example.org"]
+    },
+    {
+      "id": "<short stable id>-ig",
+      "type": "instagram",
+      "ig_user_id": "<Instagram account id>",
+      "token_env": "META_PAGE_TOKEN"
     }
   ]
 }

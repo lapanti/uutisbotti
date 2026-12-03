@@ -17,3 +17,4 @@ class Item:
     published: datetime | None  # timezone-aware when known
     categories: tuple[str, ...] = field(default_factory=tuple)
     image: str | None = None  # shown large under the embed
+    links: tuple[str, ...] = field(default_factory=tuple)  # URLs the post shares, for skip_links_to
