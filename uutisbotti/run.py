@@ -64,6 +64,20 @@ def with_page_image(item: Item, source: dict, fetch_page, log) -> Item:
     return replace(item, image=image) if image else item
 
 
+def download_image(item: Item, source: dict, fetch_page, log):
+    """The item's image as an upload, or None (then the embed keeps the plain image URL)."""
+    if not item.image:
+        return None
+    try:
+        file = discord.image_file(fetch_page(item.image))
+    except Exception as error:
+        log(f"[{source['id']}] image download failed ({error}): {item.title}")
+        return None
+    if file is None:
+        log(f"[{source['id']}] image not uploadable (type or size): {item.title}")
+    return file
+
+
 def run(config: dict, state_path: Path, webhook_url: str | None, *, dry_run: bool, seed: bool,
         now: datetime | None = None, fetch=sources.fetch, send=discord.send, fetch_page=http.get,
         log=print) -> int:
@@ -104,17 +118,25 @@ def run(config: dict, state_path: Path, webhook_url: str | None, *, dry_run: boo
                 continue
             item = with_page_image(item, source, fetch_page, log)
             message = discord.payload(item, label, source.get("name"), webhook)
+            file = download_image(item, source, fetch_page, log)
+            if file:
+                message = discord.attach(message, file)
             if dry_run:
                 log(f"[{sid}] would post: {item.title}")
+                if file:
+                    log(f"[{sid}] would attach {file[0]} ({len(file[1])} bytes)")
                 log(_describe(message))
             else:
                 try:
-                    send(webhook_url, message)
+                    sent = send(webhook_url, message, [file] if file else None)
                 except Exception as error:
                     log(f"[{sid}] post failed: {error}: {item.title}")
                     failed = True
                     break  # keep the order: retry this one and the rest next run
                 log(f"[{sid}] posted: {item.title}")
+                shown = ((sent or {}).get("embeds") or [{}])[0].get("image") or {}
+                if item.image:
+                    log(f"[{sid}] image in Discord: {shown.get('width', 0)}x{shown.get('height', 0)}")
             state.mark(sid, item.id)
             budget -= 1
             if not dry_run:

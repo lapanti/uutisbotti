@@ -7,8 +7,11 @@ koodissa ei ole mitään yhden yhdistyksen omaa.
 - Postaus: otsikko linkkinä kirjoitukseen, lyhyt ote kuvauksesta (HTML poistettu, enintään 300
   merkkiä), julkaisupäivä ja kategoria alatunnisteessa. Botti ei koskaan tägää ketään.
 - Kuva: RSS-syötteessä ei yleensä ole kuvia, joten botti hakee postattavan kirjoituksen sivulta
-  jakokuvan (`og:image`) ja näyttää sen isona. Jos sivua ei saada, postaus lähtee ilman kuvaa.
-  Pois päältä lähdekohtaisesti: `"page_image": false`.
+  jakokuvan (`og:image`) ja näyttää sen isona. Botti lataa kuvan itse ja lähettää sen viestin
+  liitteenä (JPEG/PNG/GIF/WEBP, enintään 8 Mt), koska Discord ei aina pääse hakemaan kuvaa
+  sivustolta. Jos lataus ei onnistu, postaus lähtee ilman kuvaa. Pois päältä lähdekohtaisesti:
+  `"page_image": false`. Tarkistus: `python -m uutisbotti --page-image <kirjoituksen osoite>`
+  (myös käsiajon `page_image`-kentässä GitHubissa).
 - Kategoriasuodatus: vain kohteet, joilla on jokin `categories`-listan kategorioista, postataan.
   Alatunnisteeseen tulee se konfiguroitu kategoria, joka osui. WordPress julkaisee myös tagit
   `<category>`-kenttinä, joten tagit eivät päädy alatunnisteeseen.

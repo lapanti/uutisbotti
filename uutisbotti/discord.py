@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from .http import post_json
+import json
+
+from .http import post_json, post_multipart
 from .items import Item
 from .text import trim
 
@@ -42,5 +44,36 @@ def payload(item: Item, label: str | None, source_name: str | None, webhook: dic
     return message
 
 
-def send(webhook_url: str, message: dict) -> None:
-    post_json(webhook_url, message)
+MAX_IMAGE_BYTES = 8 * 1024 * 1024  # Discord allows 10 MB per upload on servers without boosts
+_IMAGE_TYPES = [(b"\xff\xd8\xff", "jpg", "image/jpeg"), (b"\x89PNG", "png", "image/png"),
+                (b"GIF8", "gif", "image/gif")]
+
+
+def image_file(data: bytes) -> tuple[str, bytes, str] | None:
+    """(filename, data, content type) for an upload, or None if `data` is not a usable image.
+    The type comes from the file's first bytes, not from headers or the URL."""
+    if not data or len(data) > MAX_IMAGE_BYTES:
+        return None
+    for magic, extension, content_type in _IMAGE_TYPES:
+        if data.startswith(magic):
+            return f"image.{extension}", data, content_type
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image.webp", data, "image/webp"
+    return None
+
+
+def attach(message: dict, file: tuple[str, bytes, str]) -> dict:
+    """Point the embed image at the uploaded file instead of the site. Discord cannot always fetch
+    images from a site itself (some hosts block its servers), but the bot can."""
+    embed = {**message["embeds"][0], "image": {"url": f"attachment://{file[0]}"}}
+    return {**message, "embeds": [embed]}
+
+
+def send(webhook_url: str, message: dict, files: list[tuple[str, bytes, str]] | None = None) -> dict:
+    """Post and return Discord's copy of the message (`wait=true`)."""
+    url = webhook_url + ("&" if "?" in webhook_url else "?") + "wait=true"
+    body = post_multipart(url, message, files) if files else post_json(url, message)
+    try:
+        return json.loads(body or b"{}")
+    except ValueError:
+        return {}

@@ -8,6 +8,7 @@ import os
 import sys
 from pathlib import Path
 
+from .discord import image_file
 from .http import get
 from .run import run
 from .text import meta_image
@@ -27,7 +28,12 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.page_image:
         page = get(args.page_image).decode("utf-8", errors="replace")
-        print(f"{len(page)} chars, og:image: {meta_image(page)}")
+        image = meta_image(page)
+        print(f"{len(page)} chars, og:image: {image}")
+        if image:
+            data = get(image)
+            file = image_file(data)
+            print(f"downloaded {len(data)} bytes, upload as: {file[0] + ' ' + file[2] if file else 'not uploadable'}")
         return 0
 
     config = json.loads(args.config.read_text(encoding="utf-8"))

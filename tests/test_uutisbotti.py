@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-from uutisbotti import discord
+from uutisbotti import discord, http
 from uutisbotti.http import HttpError, post_json
 from uutisbotti.run import matching_category, run
 from uutisbotti.sources import rss
@@ -12,6 +12,7 @@ from uutisbotti.state import KEEP, State
 from uutisbotti.text import html_to_text, meta_image, trim
 
 FIXTURE = (Path(__file__).parent / "fixtures" / "wordpress.xml").read_bytes()
+JPEG = b"\xff\xd8\xff\xe0 fake jpeg"
 PAGE = b"""<html><head>
 <meta property="og:title" content="Tiedote" />
 <meta property="og:image" content="https://example.org/kuva.jpg" />
@@ -83,6 +84,7 @@ class RunTest(unittest.TestCase):
         self.dir = tempfile.TemporaryDirectory()
         self.state = Path(self.dir.name) / "state.json"
         self.sent = []
+        self.files = []
         self.log = []
 
     def tearDown(self):
@@ -92,8 +94,13 @@ class RunTest(unittest.TestCase):
         config = {"webhook": {"username": "Botti", "color": "#2e7d32"}, "sources": [source], **kwargs.pop("config", {})}
         return run(config, self.state, "https://hook.invalid", now=NOW,
                    fetch=lambda s: feed if feed is not None else rss.parse(FIXTURE, s),
-                   send=lambda url, message: self.sent.append(message), log=self.log.append,
+                   send=self.fake_send, log=self.log.append,
                    **{"dry_run": False, "seed": False, "fetch_page": lambda url: PAGE, **kwargs})
+
+    def fake_send(self, url, message, files=None):
+        self.sent.append(message)
+        self.files.append(files)
+        return {"embeds": [{"image": {"width": 1600, "height": 1066}}]}
 
     def seed_without(self, *ids):
         State({"esim": [i.id for i in items() if i.id not in ids]}).save(self.state)
@@ -151,7 +158,7 @@ class RunTest(unittest.TestCase):
     def test_failed_post_is_retried_next_run(self):
         self.seed_without("https://example.org/?p=103")
 
-        def fail(url, message):
+        def fail(url, message, files=None):
             raise RuntimeError("HTTP 500")
 
         config = {"sources": [SOURCE]}
@@ -166,6 +173,17 @@ class RunTest(unittest.TestCase):
         self.seed_without("https://example.org/?p=103")
         self.go()
         self.assertEqual(self.sent[0]["embeds"][0]["image"], {"url": "https://example.org/kuva.jpg"})
+
+    def test_image_is_uploaded_as_attachment(self):
+        self.seed_without("https://example.org/?p=103")
+        self.go(fetch_page=lambda url: JPEG if url.endswith(".jpg") else PAGE)
+        self.assertEqual(self.sent[0]["embeds"][0]["image"], {"url": "attachment://image.jpg"})
+        self.assertEqual(self.files[0], [("image.jpg", JPEG, "image/jpeg")])
+
+    def test_dry_run_reports_the_attachment(self):
+        self.seed_without("https://example.org/?p=103")
+        self.go(dry_run=True, fetch_page=lambda url: JPEG if url.endswith(".jpg") else PAGE)
+        self.assertTrue(any(f"would attach image.jpg ({len(JPEG)} bytes)" in line for line in self.log))
 
     def test_page_failure_posts_without_image(self):
         self.seed_without("https://example.org/?p=103")
@@ -210,7 +228,37 @@ class PayloadTest(unittest.TestCase):
         self.assertEqual(message["allowed_mentions"], {"parse": []})
 
 
+class ImageFileTest(unittest.TestCase):
+    def test_types_from_magic_bytes(self):
+        self.assertEqual(discord.image_file(JPEG)[0::2], ("image.jpg", "image/jpeg"))
+        self.assertEqual(discord.image_file(b"\x89PNG\r\n")[0], "image.png")
+        self.assertEqual(discord.image_file(b"RIFF\0\0\0\0WEBPVP8")[0], "image.webp")
+        self.assertIsNone(discord.image_file(PAGE))
+        self.assertIsNone(discord.image_file(b""))
+        self.assertIsNone(discord.image_file(b"\xff\xd8\xff" + b"0" * discord.MAX_IMAGE_BYTES))
+
+
 class HttpTest(unittest.TestCase):
+    def test_multipart_body(self):
+        captured = {}
+
+        def fake_post(url, body, content_type):
+            captured.update(url=url, body=body, type=content_type)
+            return b'{"id": "1"}'
+
+        original = http.post
+        http.post = fake_post
+        try:
+            sent = discord.send("https://hook.invalid/x", {"embeds": [{}]}, [("image.jpg", JPEG, "image/jpeg")])
+        finally:
+            http.post = original
+        self.assertEqual(sent, {"id": "1"})
+        self.assertEqual(captured["url"], "https://hook.invalid/x?wait=true")
+        boundary = captured["type"].split("boundary=")[1]
+        self.assertIn(f"--{boundary}\r\nContent-Disposition: form-data; name=\"payload_json\"".encode(), captured["body"])
+        self.assertIn(b'name="files[0]"; filename="image.jpg"\r\nContent-Type: image/jpeg\r\n\r\n' + JPEG, captured["body"])
+        self.assertTrue(captured["body"].endswith(f"--{boundary}--\r\n".encode()))
+
     def test_errors_never_quote_the_webhook_url(self):
         for url in ("discord.invalid/api/webhooks/SECRET", "https://x.invalid/SECRET\nmore"):
             with self.assertRaises(HttpError) as caught:
