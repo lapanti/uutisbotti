@@ -128,6 +128,18 @@ python -m uutisbotti --dry-run
 
 Facebook- ja Instagram-lähteet: ks. [Uusi lähdetyyppi](#uusi-lähdetyyppi).
 
+### Päivitykset
+
+Alkuperäinen repo committaa `state.json`in usein, joten GitHubin **Sync fork** törmää aina siihen.
+**Älä paina *Discard commits***: se palauttaa forkin alkuperäiseksi `config.json`ia myöten, ja
+botti alkaa postata Kirkkonummen syötettä sinun kanavallesi. Tuo koodimuutokset käsin tai
+yhdistä ne niin, että omat `config.json`, `state.json` ja `assets/` säilyvät:
+
+```sh
+git fetch https://github.com/lapanti/uutisbotti.git main
+git merge FETCH_HEAD    # ristiriidoissa: git checkout --ours config.json state.json assets/
+```
+
 ### Vianetsintä
 
 Ajojen lokit: Actions → **feed** → ajo → `python -m uutisbotti`. Jokainen rivi alkaa lähteen
@@ -160,7 +172,7 @@ Ajojen lokit: Actions → **feed** → ajo → `python -m uutisbotti`. Jokainen 
   ollut toimintaa 60 päivään. `keepalive` ottaa `feed`in uudelleen käyttöön kerran kuussa, mutta
   se on itsekin ajastettu, eikä ole varmaa, ettei sitä poisteta samalla. Jos *Actions*-sivulla
   lukee *This scheduled workflow is disabled*, paina **Enable workflow** (`feed` ja `keepalive`).
-  Mikä tahansa commit (myös botin oma `state.json`-commit) nollaa laskurin.
+  Oma commit nollaa laskurin; botin omat `state.json`-commitit luultavasti eivät.
 - **Kanavalle tuli vanhoja kirjoituksia.** `id` oli jo `state.json`issa toisella syötteellä tai
   sivusto vaihtoi kirjoitusten tunnisteet. `max_age_days` rajaa tulvan, ja `max_posts_per_run`
   rajaa sen viiteen kerralla. Korjaus: `python -m uutisbotti --seed` ja committaa `state.json`.
