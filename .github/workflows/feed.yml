@@ -12,6 +12,10 @@ on:
         description: "Only print what would be posted"
         type: boolean
         default: false
+      page_image:
+        description: "Debug: only print the og:image found on this page URL"
+        type: string
+        default: ""
 
 permissions:
   contents: write  # commits state.json
@@ -30,8 +34,9 @@ jobs:
         with:
           python-version: "3.12"
       # Standard library only: nothing to install.
-      - run: python -m uutisbotti ${{ inputs.dry_run && '--dry-run' || '' }}
+      - run: python -m uutisbotti ${{ inputs.dry_run && '--dry-run' || '' }} ${PAGE_IMAGE:+--page-image "$PAGE_IMAGE"}
         env:
+          PAGE_IMAGE: ${{ inputs.page_image }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
       # Also after a failed run: items posted before the failure must not be posted again.
       - name: commit state

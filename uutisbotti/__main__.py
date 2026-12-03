@@ -8,7 +8,9 @@ import os
 import sys
 from pathlib import Path
 
+from .http import get
 from .run import run
+from .text import meta_image
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -19,7 +21,14 @@ def main(argv: list[str] | None = None) -> int:
                         help="print what would be posted; post nothing and leave the state file alone")
     parser.add_argument("--seed", action="store_true",
                         help="mark everything currently in the feeds as seen without posting")
+    parser.add_argument("--page-image", metavar="URL",
+                        help="print the share image (og:image) found on a page, then exit")
     args = parser.parse_args(argv)
+
+    if args.page_image:
+        page = get(args.page_image).decode("utf-8", errors="replace")
+        print(f"{len(page)} chars, og:image: {meta_image(page)}")
+        return 0
 
     config = json.loads(args.config.read_text(encoding="utf-8"))
     webhook_url = os.environ.get("DISCORD_WEBHOOK_URL", "").strip() or None
