@@ -94,3 +94,7 @@ python -m unittest discover -s tests
 ```
 
 Ei riippuvuuksia: vain Pythonin standardikirjasto (3.12+).
+
+## Lisenssi
+
+AGPL-3.0-or-later, ks. `LICENSE`.
