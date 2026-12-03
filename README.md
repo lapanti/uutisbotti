@@ -97,8 +97,12 @@ osoitetta, ja virheilmoituksissa on vain Graph API:n virhekoodi ja -viesti. Äl�
 
 1. **Instagram-tili** on oltava ammattilaistili (yritys tai sisällöntuottaja) ja linkitetty
    Facebook-sivuun: Instagram → Asetukset → Tilikeskus, tai sivun asetukset → Linkitetyt tilit.
-2. **Meta-sovellus**: [developers.facebook.com](https://developers.facebook.com/apps) → Create app,
-   tyypiksi Business. Pidä sovellus kehitystilassa (*Development*); olet sen ylläpitäjä (admin).
+2. **Meta-sovellus**: [developers.facebook.com/apps/creation](https://developers.facebook.com/apps/creation/)
+   → nimi ja sähköposti → käyttötapaukseksi (*use case*) *Manage everything on your Page* (lisää
+   valinnainen `pages_read_engagement`) → yritysportfolio → valmis. Lisää sovellukseen tuote
+   *Facebook Login* Instagram-oikeutta varten. Käyttötapauksia ei voi poistaa jälkikäteen. Jos
+   Explorer ei tarjoa vaiheen 3 oikeuksia, lisää ne sovelluksen käyttötapauksen asetuksista.
+   Pidä sovellus kehitystilassa (*Development*); olet sen ylläpitäjä (admin).
    App Reviewta ei tarvita: kehitystilassa *Standard Access* -oikeudet riittävät käyttäjille, joilla
    on rooli sovelluksessa, ja botti lukee vain omaa sivuasi.
 3. **Lyhytikäinen käyttäjätoken**: [Graph API Explorer](https://developers.facebook.com/tools/explorer/)
@@ -120,8 +124,14 @@ osoitetta, ja virheilmoituksissa on vain Graph API:n virhekoodi ja -viesti. Äl�
    tokenilla. Vastauksen `instagram_business_account.id` on `ig_user_id`.
 7. **GitHub-secret**: Settings → Secrets and variables → Actions → New repository secret
    `META_PAGE_TOKEN`, arvoksi sivun token. Sama token käy molempiin lähteisiin.
-8. **Paikallisesti** pidä token repon ulkopuolella, esim. `~/.config/uutisbotti/meta-token`, ja
-   kokeile kuivaharjoituksella (ks. alla).
+8. **Paikallisesti** pidä token repon ulkopuolella, esim. `~/.config/uutisbotti/meta-token`.
+   Uusi lähde vain seedataan, joten kokeile erillisellä konfiguraatiolla, jossa on pelkät uudet
+   lähteet (vaihe 9), ja tilatiedostolla, jossa lähteet ovat jo tuttuja mutta mitään ei ole nähty,
+   esim. `/tmp/meta-state.json`: `{"kirkkonummenvihreat-fb": [], "kirkkonummenvihreat-ig": []}`.
+   Kuivaharjoitus tulostaa silloin viestit, jotka postattaisiin:
+   ```sh
+   META_PAGE_TOKEN="$(cat ~/.config/uutisbotti/meta-token)" python -m uutisbotti --dry-run --config /tmp/meta-config.json --state /tmp/meta-state.json
+   ```
 9. **Konfiguraatio**: lisää lähteet `config.json`iin vasta, kun token on asetettu. Muuten jokainen
    ajo epäonnistuu. Ensimmäinen ajo seedaa uudet lähteet postaamatta.
    ```json

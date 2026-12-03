@@ -47,6 +47,10 @@ class FacebookParseTest(unittest.TestCase):
     def test_links_are_unshimmed(self):
         self.assertEqual(fb_items()[1].links, ("https://kirkkonummenvihreat.fi/2026/12/03/puisto/",))
 
+    def test_shim_is_decoded_when_unshimmed_url_is_missing(self):
+        post = {"id": "1", "attachments": {"data": [{"url": "https://l.facebook.com/l.php?u=https%3A%2F%2Fkirkkonummenvihreat.fi%2Fx%2F&h=AT0"}]}}
+        self.assertEqual(facebook.parse([post], FB)[0].links, ("https://kirkkonummenvihreat.fi/x/",))
+
     def test_bare_share_takes_the_attachment_title(self):
         share = fb_items()[2]
         self.assertEqual(share.title, "Uutinen muualta")

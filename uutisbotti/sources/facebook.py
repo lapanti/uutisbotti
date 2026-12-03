@@ -10,10 +10,22 @@ that only share an article the RSS source already posts.
 
 from __future__ import annotations
 
+import urllib.parse
+
 from ..items import Item
 from . import meta
 
 FIELDS = "id,message,permalink_url,created_time,full_picture,attachments{url,unshimmed_url,title}"
+
+
+def _unshim(url: str) -> str:
+    """https://l.facebook.com/l.php?u=<target>&… → <target>; other URLs unchanged."""
+    parts = urllib.parse.urlsplit(url)
+    if (parts.hostname or "").casefold() in ("l.facebook.com", "lm.facebook.com"):
+        target = urllib.parse.parse_qs(parts.query).get("u")
+        if target:
+            return target[0]
+    return url
 
 
 def parse(data: list[dict], options: dict) -> list[Item]:
@@ -34,7 +46,7 @@ def parse(data: list[dict], options: dict) -> list[Item]:
             published=meta.timestamp(post.get("created_time")),
             categories=("Facebook",),
             image=post.get("full_picture") or None,
-            links=tuple(link for a in attachments if (link := a.get("unshimmed_url") or a.get("url"))),
+            links=tuple(_unshim(link) for a in attachments if (link := a.get("unshimmed_url") or a.get("url"))),
         ))
     return items
 
