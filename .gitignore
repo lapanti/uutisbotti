@@ -2,3 +2,7 @@
 .env
 *.local.json
 __pycache__/
+.coverage
+htmlcov/
+.ruff_cache/
+*.tmp
