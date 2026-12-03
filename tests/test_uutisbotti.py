@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from uutisbotti import discord
+from uutisbotti.http import HttpError, post_json
 from uutisbotti.run import matching_category, run
 from uutisbotti.sources import rss
 from uutisbotti.state import KEEP, State
@@ -174,6 +175,14 @@ class PayloadTest(unittest.TestCase):
         self.assertEqual(embed["author"], {"name": "Yhdistys"})
         self.assertEqual(message["username"], "Botti")
         self.assertEqual(message["allowed_mentions"], {"parse": []})
+
+
+class HttpTest(unittest.TestCase):
+    def test_errors_never_quote_the_webhook_url(self):
+        for url in ("discord.invalid/api/webhooks/SECRET", "https://x.invalid/SECRET\nmore"):
+            with self.assertRaises(HttpError) as caught:
+                post_json(url, {})
+            self.assertNotIn("SECRET", str(caught.exception))
 
 
 class StateTest(unittest.TestCase):
