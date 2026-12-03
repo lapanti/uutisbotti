@@ -1,0 +1,4 @@
+# The webhook URL is a secret: keep it in the environment or GitHub secrets, never in a file here.
+.env
+*.local.json
+__pycache__/

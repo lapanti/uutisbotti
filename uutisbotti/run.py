@@ -1,0 +1,111 @@
+"""Decide what to post (pure, tested) and do it."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from . import discord, sources
+from .items import Item
+from .state import State
+
+
+@dataclass
+class Plan:
+    post: list[tuple[Item, str | None]] = field(default_factory=list)  # (item, footer label), oldest first
+    skip: list[tuple[Item, str]] = field(default_factory=list)  # (item, reason); marked seen, not posted
+
+
+def matching_category(item: Item, wanted: list[str] | None) -> tuple[bool, str | None]:
+    """(passes, label). With no filter every item passes and the label is its first category.
+    With a filter the label is the configured category that matched, so tags that WordPress also
+    publishes as <category> never end up as the label."""
+    if not wanted:
+        return True, (item.categories[0] if item.categories else None)
+    have = {c.casefold() for c in item.categories}
+    for category in wanted:
+        if category.casefold() in have:
+            return True, category
+    return False, None
+
+
+def plan(source: dict, items: list[Item], state: State, now: datetime, max_age_days: float | None) -> Plan:
+    result = Plan()
+    oldest = now - timedelta(days=max_age_days) if max_age_days else None
+    for item in items:
+        if state.seen(source["id"], item.id):
+            continue
+        passes, label = matching_category(item, source.get("categories"))
+        if not passes:
+            result.skip.append((item, "category: " + (", ".join(item.categories) or "none")))
+        elif oldest and item.published and item.published < oldest:
+            result.skip.append((item, f"older than {max_age_days} days"))
+        else:
+            result.post.append((item, label))
+    epoch = datetime.min.replace(tzinfo=timezone.utc)
+    result.post.sort(key=lambda pair: pair[0].published or epoch)
+    return result
+
+
+def run(config: dict, state_path: Path, webhook_url: str | None, *, dry_run: bool, seed: bool,
+        now: datetime | None = None, fetch=sources.fetch, send=discord.send, log=print) -> int:
+    """Returns the process exit code: 0 when every source was handled, 1 otherwise."""
+    now = now or datetime.now(timezone.utc)
+    state = State.load(state_path)
+    webhook = config.get("webhook", {})
+    budget = int(config.get("max_posts_per_run", 5))
+    max_age = config.get("max_age_days", 14)
+    failed = False
+
+    for source in config["sources"]:
+        sid = source["id"]
+        try:
+            items = fetch(source)
+        except Exception as error:  # one broken source must not stop the others
+            log(f"[{sid}] fetch failed: {error}")
+            failed = True
+            continue
+
+        if seed or not state.knows(sid):
+            # First run for this source: remember the backlog without posting it.
+            state.add_source(sid)
+            for item in items:
+                state.mark(sid, item.id)
+            log(f"[{sid}] seeded {len(items)} items, posted nothing")
+            if not dry_run:
+                state.save(state_path)
+            continue
+
+        todo = plan(source, items, state, now, max_age)
+        for item, reason in todo.skip:
+            log(f"[{sid}] skip ({reason}): {item.title}")
+            state.mark(sid, item.id)
+        for item, label in todo.post:
+            if budget <= 0:
+                log(f"[{sid}] per-run limit reached, left for next run: {item.title}")
+                continue
+            message = discord.payload(item, label, source.get("name"), webhook)
+            if dry_run:
+                log(f"[{sid}] would post: {item.title}")
+                log(_describe(message))
+            else:
+                try:
+                    send(webhook_url, message)
+                except Exception as error:
+                    log(f"[{sid}] post failed: {error}: {item.title}")
+                    failed = True
+                    break  # keep the order: retry this one and the rest next run
+                log(f"[{sid}] posted: {item.title}")
+            state.mark(sid, item.id)
+            budget -= 1
+            if not dry_run:
+                state.save(state_path)  # after each post, so a crash never reposts
+        if not dry_run:
+            state.save(state_path)
+    return 1 if failed else 0
+
+
+def _describe(message: dict) -> str:
+    return json.dumps(message, ensure_ascii=False, indent=2)

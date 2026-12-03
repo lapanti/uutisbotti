@@ -1,0 +1,15 @@
+{
+  "webhook": {
+    "username": "Kirkkonummen Vihreät"
+  },
+  "max_posts_per_run": 5,
+  "max_age_days": 14,
+  "sources": [
+    {
+      "id": "kirkkonummenvihreat",
+      "type": "rss",
+      "url": "https://kirkkonummenvihreat.fi/feed/",
+      "categories": ["Tiedotteet"]
+    }
+  ]
+}

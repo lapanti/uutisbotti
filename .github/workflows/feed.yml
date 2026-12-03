@@ -1,0 +1,42 @@
+name: feed
+
+# Reads the feeds in config.json and posts new items to Discord through a webhook. state.json is the
+# bot's only memory of what it has posted (a webhook cannot read the channel), so it is committed
+# back after each run that changed it.
+on:
+  schedule:
+    - cron: "7 * * * *"  # hourly; off the hour, when GitHub's scheduler is least congested
+  workflow_dispatch:
+
+permissions:
+  contents: write  # commits state.json
+
+concurrency:
+  group: feed
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Standard library only: nothing to install.
+      - run: python -m uutisbotti
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      # Also after a failed run: items posted before the failure must not be posted again.
+      - name: commit state
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          if ! git diff --cached --quiet; then
+            git commit --quiet -m "chore(state): posted items $(date -u +%F)"
+            git pull --quiet --rebase
+            git push --quiet
+          fi

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+	<title>Esimerkkiyhdistys</title>
+	<link>https://example.org</link>
+	<item>
+		<title>Tiedote: puisto &#8211; avataan</title>
+		<link>https://example.org/2026/12/03/puisto/</link>
+		<dc:creator><![CDATA[Kirjoittaja]]></dc:creator>
+		<pubDate>Thu, 03 Dec 2026 06:00:19 +0000</pubDate>
+		<category><![CDATA[Tiedotteet]]></category>
+		<category><![CDATA[puisto]]></category>
+		<guid isPermaLink="false">https://example.org/?p=103</guid>
+		<description><![CDATA[<p>Puisto avataan <strong>maanantaina</strong> &amp; kaikki ovat tervetulleita.</p>
+<p>The post <a href="https://example.org/2026/12/03/puisto/">Tiedote: puisto</a> first appeared on <a href="https://example.org">Esimerkkiyhdistys</a>.</p>]]></description>
+	</item>
+	<item>
+		<title>Blogikirjoitus</title>
+		<link>https://example.org/2026/12/01/blogi/</link>
+		<pubDate>Tue, 01 Dec 2026 04:17:46 +0000</pubDate>
+		<category><![CDATA[Blogi]]></category>
+		<guid isPermaLink="false">https://example.org/2026/12/01/blogi/</guid>
+		<description><![CDATA[<p>Blogin ingressi.</p>]]></description>
+	</item>
+	<item>
+		<title>Aloite pyöräteistä</title>
+		<link>https://example.org/2026/11/28/aloite/</link>
+		<pubDate>Sat, 28 Nov 2026 10:00:00 +0000</pubDate>
+		<category><![CDATA[Aloitteet]]></category>
+		<category><![CDATA[Tiedotteet]]></category>
+		<guid isPermaLink="false">https://example.org/?p=101</guid>
+		<description><![CDATA[<p>Jätimme aloitteen.</p>]]></description>
+	</item>
+	<item>
+		<title>Vanha tiedote</title>
+		<link>https://example.org/2026/10/01/vanha/</link>
+		<pubDate>Thu, 01 Oct 2026 10:00:00 +0000</pubDate>
+		<category><![CDATA[Tiedotteet]]></category>
+		<description><![CDATA[<p>Kauan sitten.</p>]]></description>
+	</item>
+</channel>
+</rss>
