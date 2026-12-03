@@ -9,9 +9,14 @@ from uutisbotti.http import HttpError, post_json
 from uutisbotti.run import matching_category, run
 from uutisbotti.sources import rss
 from uutisbotti.state import KEEP, State
-from uutisbotti.text import html_to_text, trim
+from uutisbotti.text import html_to_text, meta_image, trim
 
 FIXTURE = (Path(__file__).parent / "fixtures" / "wordpress.xml").read_bytes()
+PAGE = b"""<html><head>
+<meta property="og:title" content="Tiedote" />
+<meta property="og:image" content="https://example.org/kuva.jpg" />
+<meta name="twitter:image" content="https://example.org/twitter.jpg" />
+</head><body></body></html>"""
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=timezone.utc)
 SOURCE = {"id": "esim", "type": "rss", "url": "https://example.org/feed/", "categories": ["Tiedotteet"]}
 
@@ -50,6 +55,13 @@ class TextTest(unittest.TestCase):
         self.assertEqual(trim("yksi kaksi kolme", 12), "yksi kaksi…")
         self.assertEqual(trim("lyhyt", 12), "lyhyt")
 
+    def test_meta_image(self):
+        self.assertEqual(meta_image(PAGE.decode()), "https://example.org/kuva.jpg")
+        reversed_attrs = '<meta content="https://e.org/a.png" name="twitter:image">'
+        self.assertEqual(meta_image(reversed_attrs), "https://e.org/a.png")
+        self.assertIsNone(meta_image('<meta property="og:image" content="/relative.png">'))
+        self.assertIsNone(meta_image("<html></html>"))
+
     def test_drop_is_optional(self):
         text = html_to_text("<p>a</p><p>first appeared on b</p>", [])
         self.assertEqual(text, "a first appeared on b")
@@ -81,7 +93,7 @@ class RunTest(unittest.TestCase):
         return run(config, self.state, "https://hook.invalid", now=NOW,
                    fetch=lambda s: feed if feed is not None else rss.parse(FIXTURE, s),
                    send=lambda url, message: self.sent.append(message), log=self.log.append,
-                   **{"dry_run": False, "seed": False, **kwargs})
+                   **{"dry_run": False, "seed": False, "fetch_page": lambda url: PAGE, **kwargs})
 
     def seed_without(self, *ids):
         State({"esim": [i.id for i in items() if i.id not in ids]}).save(self.state)
@@ -144,10 +156,31 @@ class RunTest(unittest.TestCase):
 
         config = {"sources": [SOURCE]}
         code = run(config, self.state, "x", dry_run=False, seed=False, now=NOW,
-                   fetch=lambda s: rss.parse(FIXTURE, s), send=fail, log=self.log.append)
+                   fetch=lambda s: rss.parse(FIXTURE, s), send=fail, fetch_page=lambda url: PAGE,
+                   log=self.log.append)
         self.assertEqual(code, 1)
         self.go()
         self.assertEqual(len(self.sent), 1)
+
+    def test_post_has_the_page_image(self):
+        self.seed_without("https://example.org/?p=103")
+        self.go()
+        self.assertEqual(self.sent[0]["embeds"][0]["image"], {"url": "https://example.org/kuva.jpg"})
+
+    def test_page_failure_posts_without_image(self):
+        self.seed_without("https://example.org/?p=103")
+
+        def down(url):
+            raise RuntimeError("HTTP 500")
+
+        self.go(fetch_page=down)
+        self.assertEqual(len(self.sent), 1)
+        self.assertNotIn("image", self.sent[0]["embeds"][0])
+
+    def test_page_image_can_be_turned_off(self):
+        self.seed_without("https://example.org/?p=103")
+        self.go(source={**SOURCE, "page_image": False}, fetch_page=None)
+        self.assertNotIn("image", self.sent[0]["embeds"][0])
 
     def test_fetch_failure_does_not_touch_state(self):
         self.seed_without()

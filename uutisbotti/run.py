@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import discord, sources
+from . import discord, http, sources
 from .items import Item
 from .state import State
+from .text import meta_image
 
 
 @dataclass
@@ -49,8 +50,22 @@ def plan(source: dict, items: list[Item], state: State, now: datetime, max_age_d
     return result
 
 
+def with_page_image(item: Item, source: dict, fetch_page, log) -> Item:
+    """Feeds rarely carry images, so read the share image (og:image) from the post's own page.
+    Only done for items about to be posted. `"page_image": false` in the source turns it off."""
+    if item.image or not item.url or not source.get("page_image", True):
+        return item
+    try:
+        image = meta_image(fetch_page(item.url).decode("utf-8", errors="replace"))
+    except Exception as error:
+        log(f"[{source['id']}] no image ({error}): {item.title}")
+        return item
+    return replace(item, image=image) if image else item
+
+
 def run(config: dict, state_path: Path, webhook_url: str | None, *, dry_run: bool, seed: bool,
-        now: datetime | None = None, fetch=sources.fetch, send=discord.send, log=print) -> int:
+        now: datetime | None = None, fetch=sources.fetch, send=discord.send, fetch_page=http.get,
+        log=print) -> int:
     """Returns the process exit code: 0 when every source was handled, 1 otherwise."""
     now = now or datetime.now(timezone.utc)
     state = State.load(state_path)
@@ -86,6 +101,7 @@ def run(config: dict, state_path: Path, webhook_url: str | None, *, dry_run: boo
             if budget <= 0:
                 log(f"[{sid}] per-run limit reached, left for next run: {item.title}")
                 continue
+            item = with_page_image(item, source, fetch_page, log)
             message = discord.payload(item, label, source.get("name"), webhook)
             if dry_run:
                 log(f"[{sid}] would post: {item.title}")

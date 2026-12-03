@@ -27,6 +27,8 @@ def payload(item: Item, label: str | None, source_name: str | None, webhook: dic
         embed["footer"] = {"text": trim(label, 2048)}
     if item.published is not None:
         embed["timestamp"] = item.published.isoformat()
+    if item.image:
+        embed["image"] = {"url": item.image}
     if source_name:
         embed["author"] = {"name": trim(source_name, 256)}
     color = _color(webhook.get("color"))

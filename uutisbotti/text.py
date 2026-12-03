@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import re
+from html.parser import HTMLParser
 
 # WordPress appends "The post <title> first appeared on <site>." (or "appeared first on").
 DEFAULT_DROP_PARAGRAPHS = [r"(first appeared on|appeared first on)"]
@@ -24,6 +25,32 @@ def html_to_text(fragment: str, drop_paragraphs: list[str] | None = None) -> str
         fragment = _PARAGRAPH.sub(keep_or_drop, fragment)
     text = html.unescape(_TAG.sub(" ", fragment))
     return _SPACE.sub(" ", text).strip()
+
+
+class _MetaImage(HTMLParser):
+    """Collects og:image / twitter:image from <meta> tags, in either attribute order."""
+
+    KEYS = ("og:image:secure_url", "og:image", "twitter:image")
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.found: dict[str, str] = {}
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "meta":
+            return
+        a = {k: (v or "") for k, v in attrs}
+        key = (a.get("property") or a.get("name") or "").strip().lower()
+        content = a.get("content", "").strip()
+        if key in self.KEYS and content.startswith("https://"):
+            self.found.setdefault(key, content)
+
+
+def meta_image(page: str) -> str | None:
+    """The page's share image (og:image), or None."""
+    parser = _MetaImage()
+    parser.feed(page)
+    return next((parser.found[k] for k in _MetaImage.KEYS if k in parser.found), None)
 
 
 def trim(text: str, limit: int) -> str:

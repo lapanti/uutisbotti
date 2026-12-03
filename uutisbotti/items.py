@@ -16,3 +16,4 @@ class Item:
     summary: str  # plain text, already cleaned and trimmed
     published: datetime | None  # timezone-aware when known
     categories: tuple[str, ...] = field(default_factory=tuple)
+    image: str | None = None  # shown large under the embed
