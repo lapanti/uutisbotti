@@ -59,6 +59,9 @@ toimivat sellaisinaan. Token tulee ympäristömuuttujasta ja GitHub-secretistä,
 | `sources[].categories` | postattavat kategoriat; tyhjä tai puuttuva = kaikki |
 | `sources[].excerpt_length` | otteen enimmäispituus, oletus 300 |
 
+Postausten kuva on `assets/avatar.png` (Vihreät Kirkkonummi -logo valkoisena Vihreiden
+tummanvihreällä `#006845`), ja `avatar_url` osoittaa sen raw.githubusercontent.com-osoitteeseen.
+
 Blogin tai aloitteiden lisääminen: `"categories": ["Tiedotteet", "Blogi", "Aloitteet"]`.
 
 ## Paikallinen testi

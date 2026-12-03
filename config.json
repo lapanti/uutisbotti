@@ -1,6 +1,8 @@
 {
   "webhook": {
-    "username": "Kirkkonummen Vihreät"
+    "username": "Kirkkonummen Vihreät",
+    "avatar_url": "https://raw.githubusercontent.com/lapanti/uutisbotti/main/assets/avatar.png",
+    "color": "#006845"
   },
   "max_posts_per_run": 5,
   "max_age_days": 14,
