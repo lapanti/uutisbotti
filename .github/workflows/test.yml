@@ -1,0 +1,43 @@
+name: test
+
+# Quality gate for pushes and pull requests: lint and the unit tests with coverage. The tests use no
+# network and no secrets. ruff and coverage are development tools; the bot itself needs nothing.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: pip install --quiet ruff==0.17.6
+      - run: ruff check --output-format github .
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.x"]  # the oldest supported and the newest stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python --version
+      - run: pip install --quiet coverage==7.18.0
+      - run: python -W error::ResourceWarning -m coverage run -m unittest discover -s tests
+      - run: python -m coverage report --fail-under=90
+      - if: ${{ !cancelled() }}
+        run: python -m coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
