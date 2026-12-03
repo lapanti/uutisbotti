@@ -22,7 +22,9 @@ def _color(value) -> int | None:
 def payload(item: Item, label: str | None, source_name: str | None, webhook: dict) -> dict:
     """One message with one embed: linked title, excerpt, category in the footer and the post date
     as the embed timestamp (Discord shows it in each reader's own time zone)."""
-    embed: dict = {"title": trim(item.title, 256) or item.url, "url": item.url}
+    embed: dict = {"title": trim(item.title, 256) or item.url}
+    if item.url:  # Discord rejects the whole message for an empty url, so leave it out
+        embed["url"] = item.url
     if item.summary:
         embed["description"] = trim(item.summary, 4096)
     if label:
