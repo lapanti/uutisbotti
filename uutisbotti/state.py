@@ -4,6 +4,7 @@ the only memory; CI commits it back to the repository after each run."""
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 KEEP = 500  # per source; far more than any feed shows at once
@@ -22,7 +23,11 @@ class State:
 
     def save(self, path: Path) -> None:
         data = {"sources": {source: {"seen": ids} for source, ids in sorted(self._seen.items())}}
-        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        # Write a sibling file and rename it over the old one: a run killed mid-write must not leave
+        # a truncated state.json, which would stop every later run.
+        temporary = path.with_name(path.name + ".tmp")
+        temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        os.replace(temporary, path)
 
     def knows(self, source: str) -> bool:
         return source in self._seen

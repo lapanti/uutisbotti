@@ -18,6 +18,165 @@ koodissa ei ole mitään yhden yhdistyksen omaa.
 - Postaukset menevät vanhimmasta uusimpaan, enintään `max_posts_per_run` kerralla (oletus 5).
   Loput jäävät seuraavaan ajoon.
 
+## Ota käyttöön omalle yhdistyksellesi
+
+Botti sopii mille tahansa paikallisyhdistykselle, piirille tai kuntajärjestölle, jolla on
+RSS-syöte (WordPressissä `https://<sivusto>/feed/`). Tarvitset GitHub-tilin ja Discord-palvelimen,
+jolla voit hallita webhookeja. Ohjelmointia ei tarvita, ja GitHub Actions on julkisessa repossa
+ilmainen.
+
+Koodissa ei ole mitään Kirkkonummen omaa. Yhdistyskohtaista on vain kolmessa paikassa, jotka
+korvaat omillasi:
+
+| Tiedosto | Mitä teet |
+|---|---|
+| `config.json` | oma syöte, kategoriat, nimi, kuvan osoite ja väri (vaihe 2) |
+| `state.json` | tyhjennetään, jotta botti aloittaa alusta (vaihe 3) |
+| `assets/avatar.png` | oma logo (vaihe 2); tämä on Kirkkonummen Vihreiden tunnus |
+
+### 1. Forkkaa repo
+
+1. Avaa <https://github.com/lapanti/uutisbotti> ja paina **Fork**. Pidä repo julkisena: silloin
+   Actions on ilmainen ja logo näkyy Discordissa suoraan reposta.
+2. Avaa forkin **Actions**-välilehti ja paina **I understand my workflows, go ahead and enable
+   them**. GitHub ei aja forkin workfloweja ennen tätä, eikä `feed` muuten käynnisty koskaan.
+
+Muokkaukset voi tehdä GitHubin selaimessa (tiedoston kynäkuvake → *Commit changes*) tai omalla
+koneella.
+
+### 2. Muokkaa `config.json`
+
+```json
+{
+  "webhook": {
+    "username": "Esimerkkilän Vihreät",
+    "avatar_url": "https://raw.githubusercontent.com/<käyttäjä>/uutisbotti/main/assets/avatar.png",
+    "color": "#006845"
+  },
+  "max_posts_per_run": 5,
+  "max_age_days": 14,
+  "sources": [
+    {
+      "id": "esimerkkilanvihreat",
+      "type": "rss",
+      "url": "https://esimerkkilanvihreat.fi/feed/",
+      "categories": ["Tiedotteet", "Blogi"]
+    }
+  ]
+}
+```
+
+- `username`: nimi, joka näkyy postausten lähettäjänä.
+- `avatar_url`: vaihda `<käyttäjä>` omaksi GitHub-käyttäjäksesi tai organisaatioksesi ja korvaa
+  `assets/avatar.png` omalla logollasi (neliö, esim. 512 × 512 PNG). Jos jätät osoitteen
+  ennalleen, postauksissa näkyy Kirkkonummen logo. Voit myös poistaa rivin ja asettaa kuvan
+  Discordin webhook-asetuksissa.
+- `color`: embedin reunan väri. Vihreiden tummanvihreä on `#006845`.
+- `sources[].id`: **vaihda omaksesi** (lyhyt, pysyvä, esim. sivuston nimi ilman pisteitä). Botti
+  tunnistaa uuden lähteen tästä ja merkitsee sen vanhat kirjoitukset nähdyiksi postaamatta niitä.
+- `sources[].url`: oma syötteesi. Tarkista, että osoite avautuu selaimessa XML:nä.
+- `sources[].categories`: sivustosi kategorioiden nimet täsmälleen kuten WordPressissä (isot ja
+  pienet kirjaimet saavat erota). Jätä pois, jos haluat postata kaiken.
+
+Kaikki avaimet: ks. [Konfiguraatio](#konfiguraatio). Useampi syöte (esim. piiri ja yhdistys
+samalle kanavalle) on useampi rivi `sources`-listassa, kullakin oma `id`.
+
+### 3. Tyhjennä `state.json`
+
+Korvaa koko tiedoston sisältö tällä:
+
+```json
+{"sources": {}}
+```
+
+Muuten tiedostossa ovat Kirkkonummen kirjoitusten tunnisteet. Ensimmäinen ajo **seedaa**: se
+merkitsee syötteen nykyiset kirjoitukset nähdyiksi eikä postaa mitään. Vasta sen jälkeen
+julkaistut kirjoitukset postataan. Jos haluat seedata käsin etukäteen:
+`python -m uutisbotti --seed` ja committaa `state.json`.
+
+### 4. Luo Discord-webhook ja secret
+
+1. Discordissa: kanavan asetukset (hammasratas) → **Integraatiot** → **Webhookit** → **Uusi
+   webhook** → valitse kanava → **Kopioi webhookin URL**.
+2. GitHubissa forkin **Settings** → **Secrets and variables** → **Actions** → **New repository
+   secret**. Nimi `DISCORD_WEBHOOK_URL`, arvoksi kopioitu osoite.
+
+Webhookin osoite on salasana: kuka tahansa, jolla se on, voi postata kanavalle. Älä laita sitä
+mihinkään tiedostoon, viestiin tai issueen. Jos se vuotaa, poista webhook Discordissa ja tee uusi.
+Botti ei koskaan tulosta osoitetta lokiin, ja GitHub peittää secretit lokista.
+
+### 5. Kokeile
+
+1. **Kuivaharjoitus**: Actions → **feed** → **Run workflow** → rasti kohtaan *Only print what
+   would be posted* → **Run workflow**. Avaa ajo ja `python -m uutisbotti` -vaihe. Tyhjällä
+   `state.json`illa lokissa on `[<id>] seeded N items, posted nothing`. Jos siinä on
+   `fetch failed`, syötteen osoite on väärin.
+2. **Oikea ajo**: sama ilman rastia. Se seedaa ja committaa `state.json`in
+   (`chore(state): posted items <päivä>`). Discordiin ei tule vielä mitään: niin kuuluu.
+3. **Testipostaus**: poista `state.json`ista yksi kategorioihin osuvan, alle `max_age_days`
+   päivää vanhan kirjoituksen tunniste (rivi listasta, huomaa pilkut) ja aja workflow uudelleen.
+   Kirjoitus tulee kanavalle, ja tunniste palaa tiedostoon.
+
+Sen jälkeen botti ajaa itsensä kerran tunnissa (seitsemän yli). GitHub voi viivästää ajastettuja
+ajoja ruuhka-aikoina.
+
+Omalla koneella (Python 3.12 tai uudempi, ei asennettavaa):
+
+```sh
+python -m uutisbotti --dry-run
+```
+
+Facebook- ja Instagram-lähteet: ks. [Uusi lähdetyyppi](#uusi-lähdetyyppi).
+
+### Päivitykset
+
+Alkuperäinen repo committaa `state.json`in usein, joten GitHubin **Sync fork** törmää aina siihen.
+**Älä paina *Discard commits***: se palauttaa forkin alkuperäiseksi `config.json`ia myöten, ja
+botti alkaa postata Kirkkonummen syötettä sinun kanavallesi. Tuo koodimuutokset käsin tai
+yhdistä ne niin, että omat `config.json`, `state.json` ja `assets/` säilyvät:
+
+```sh
+git fetch https://github.com/lapanti/uutisbotti.git main
+git merge FETCH_HEAD    # ristiriidoissa: git checkout --ours config.json state.json assets/
+```
+
+### Vianetsintä
+
+Ajojen lokit: Actions → **feed** → ajo → `python -m uutisbotti`. Jokainen rivi alkaa lähteen
+`id`:llä.
+
+- **Postaus ilman kuvaa.** Lokissa on `image: …` (sivulta löytynyt jakokuva) tai `image: none on
+  page`. Tarkista yksittäinen sivu: Run workflow → *Debug: only print the og:image found on this
+  page URL* → kirjoituksen osoite, tai omalla koneella
+  `python -m uutisbotti --page-image <kirjoituksen osoite>`. Jos kuvaa ei löydy, lisää
+  WordPressiin artikkelikuva (featured image) tai SEO-lisäosa, joka tuottaa `og:image`-tagin.
+- **`image in Discord: 0x0`.** Discord ei näyttänyt kuvaa. Botti lähettää kuvan liitteenä, koska
+  Discord ei aina pääse hakemaan sitä sivustolta (osa palveluntarjoajista estää Discordin
+  palvelimet). Katso tämän rivin yläpuolelta `image download failed (…)` tai `image not uploadable
+  (type or size)`: kuvan pitää olla JPEG, PNG, GIF tai WEBP ja enintään 8 Mt. Jos sivusto estää
+  myös botin (`HTTP 403`), postaus lähtee ilman kuvaa; `"page_image": false` lähteessä lopettaa
+  yritykset.
+- **`post failed: HTTP 404` tai `HTTP 401`.** Webhook on poistettu tai secret on väärin. Tee uusi
+  webhook ja päivitä secret. Postaus yritetään uudelleen seuraavalla ajolla.
+- **`post failed: HTTP 400`.** Discord hylkäsi viestin. Botti yrittää samaa kirjoitusta joka ajo
+  ennen uudempia. Ohita se: etsi lokirivin otsikolla kirjoitus syötteestä (selaimessa), lisää sen
+  `<guid>` (tai `<link>`, jos guidia ei ole) lähteen `seen`-listaan `state.json`issa ja tee issue.
+- **`fetch failed: …`.** Syöte ei vastannut tai ei ole RSS 2.0:aa. Muut lähteet ajetaan silti.
+- **`DISCORD_WEBHOOK_URL is not set`.** Secret puuttuu tai sen nimi on väärin (vaihe 4).
+- **State-commit epäonnistuu (`403`).** Settings → Actions → General → *Workflow permissions* →
+  *Read and write permissions*.
+- **Ote loppuu kummalliseen lauseeseen.** WordPress-lisäosat lisäävät kuvauksen loppuun omia
+  alatunnisteitaan. Oletus poistaa englanninkielisen *The post … first appeared on …*. Muut:
+  `drop_paragraphs`, esim. `["(first appeared on|appeared first on)", "ilmestyi ensin"]`.
+- **Ajastus pysähtyi.** GitHub poistaa ajastetut workflowt julkisesta reposta, jos repossa ei ole
+  ollut toimintaa 60 päivään. `keepalive` ottaa `feed`in uudelleen käyttöön kerran kuussa, mutta
+  se on itsekin ajastettu, eikä ole varmaa, ettei sitä poisteta samalla. Jos *Actions*-sivulla
+  lukee *This scheduled workflow is disabled*, paina **Enable workflow** (`feed` ja `keepalive`).
+  Oma commit nollaa laskurin; botin omat `state.json`-commitit luultavasti eivät.
+- **Kanavalle tuli vanhoja kirjoituksia.** `id` oli jo `state.json`issa toisella syötteellä tai
+  sivusto vaihtoi kirjoitusten tunnisteet. `max_age_days` rajaa tulvan, ja `max_posts_per_run`
+  rajaa sen viiteen kerralla. Korjaus: `python -m uutisbotti --seed` ja committaa `state.json`.
+
 ## Rakenne
 
 | Moduuli | Tehtävä |
@@ -64,9 +223,12 @@ toimivat sellaisinaan. Token tulee ympäristömuuttujasta ja GitHub-secretistä,
 | `sources[].url` | syötteen osoite |
 | `sources[].categories` | postattavat kategoriat; tyhjä tai puuttuva = kaikki |
 | `sources[].excerpt_length` | otteen enimmäispituus, oletus 300 |
+| `sources[].page_image` | `false` = älä hae jakokuvaa kirjoituksen sivulta (oletus `true`) |
+| `sources[].drop_paragraphs` | säännölliset lausekkeet; kuvauksen kappaleet, joihin jokin osuu, jätetään otteesta pois. Oletus poistaa WordPressin *The post … first appeared on …* -alatunnisteen. Oma lista korvaa oletuksen |
 
-Postausten kuva on `assets/avatar.png` (Vihreät Kirkkonummi -logo valkoisena Vihreiden
-tummanvihreällä `#006845`), ja `avatar_url` osoittaa sen raw.githubusercontent.com-osoitteeseen.
+Tässä repossa postausten kuva on `assets/avatar.png` (Vihreät Kirkkonummi -logo valkoisena
+Vihreiden tummanvihreällä `#006845`), ja `avatar_url` osoittaa sen raw.githubusercontent.com-osoitteeseen.
+Forkissa vaihda molemmat, ks. [Ota käyttöön](#2-muokkaa-configjson).
 
 Blogin tai aloitteiden lisääminen: `"categories": ["Tiedotteet", "Blogi", "Aloitteet"]`.
 
@@ -90,6 +252,8 @@ Kuivaharjoitus tuoreella `state.json`illa näyttää vain seedauksen; kokeile po
   Committaa `state.json`in vain, jos se muuttui.
 - `keepalive.yml`: GitHub poistaa ajastetut workflowt käytöstä julkisessa repossa 60 päivän
   hiljaisuuden jälkeen. Keepalive ottaa `feed`in uudelleen käyttöön kerran kuussa committaamatta.
+- `test.yml`: lint (ruff) ja testit Python 3.12:lla ja uusimmalla vakaalla versiolla jokaiseen
+  pull requestiin ja `main`-haaran pushiin. Ei käytä secretejä eikä verkkoa.
 
 Webhook: Discord-kanavan asetukset → Integraatiot → Webhookit → Uusi webhook → Kopioi webhookin URL.
 Lisää se repoon: Settings → Secrets and variables → Actions → New repository secret
@@ -102,8 +266,20 @@ tai konfiguraatiossa.
 python -m unittest discover -s tests
 ```
 
-Ei riippuvuuksia: vain Pythonin standardikirjasto (3.12+).
+Botilla ei ole riippuvuuksia: vain Pythonin standardikirjasto (3.12+). Testit eivät käytä verkkoa.
+Kehitystyökalut (vain kehittäjälle, asetukset `pyproject.toml`issa), esim. [uv](https://docs.astral.sh/uv/):
+
+```sh
+uvx ruff check .                                                        # lint
+uvx --with coverage coverage run -m unittest discover -s tests && uvx coverage report   # kattavuus
+```
+
+CI vaatii vähintään 90 % haarakattavuuden.
 
 ## Lisenssi
 
-AGPL-3.0-or-later, ks. `LICENSE`.
+Koodi: AGPL-3.0-or-later, ks. `LICENSE`. Saat käyttää, muuttaa ja jakaa sitä vapaasti. Jos
+jaat muutetun version tai tarjoat sitä palveluna muille, julkaise muutoksesi samalla lisenssillä.
+Julkinen fork täyttää tämän.
+
+`assets/avatar.png` on Kirkkonummen Vihreiden tunnus, ei osa koodia: korvaa se forkissa omallasi.
