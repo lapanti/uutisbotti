@@ -41,8 +41,10 @@ class PatchedUrlopen(unittest.TestCase):
 class RateLimitTest(PatchedUrlopen):
     def test_waits_out_a_429_then_succeeds(self):
         self.urlopen.side_effect = [http_error(429, b'{"retry_after": 0.1}'), response(b"ok")]
-        self.assertEqual(http.post(SECRET_URL, b"{}", "application/json"), b"ok")
+        self.assertEqual(http.post(SECRET_URL, b'{"embeds": []}', "application/json"), b"ok")
         self.sleep.assert_called_once_with(0.6)
+        sent = [call.args[0].data for call in self.urlopen.call_args_list]
+        self.assertEqual(sent, [b'{"embeds": []}', b'{"embeds": []}'])  # the retry resends the message
 
     def test_long_waits_are_capped(self):
         self.urlopen.side_effect = [http_error(429, b'{"retry_after": 3600}'), response(b"ok")]

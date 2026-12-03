@@ -63,9 +63,9 @@ def post(url: str, body: bytes, content_type: str, retries: int = 3) -> bytes:
             with error:
                 if error.code != 429:
                     raise HttpError(f"POST failed: HTTP {error.code}") from None
-                body = error.read()
+                reply = error.read()
             try:
-                wait = float(json.loads(body or b"{}").get("retry_after", 1))
+                wait = float(json.loads(reply or b"{}").get("retry_after", 1))
             except (ValueError, TypeError, AttributeError):  # not JSON, not an object, not a number
                 wait = 1.0
             if not wait >= 0:  # negative or NaN would make sleep() raise
