@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: "7 * * * *"  # hourly; off the hour, when GitHub's scheduler is least congested
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only print what would be posted"
+        type: boolean
+        default: false
 
 permissions:
   contents: write  # commits state.json
@@ -25,7 +30,7 @@ jobs:
         with:
           python-version: "3.12"
       # Standard library only: nothing to install.
-      - run: python -m uutisbotti
+      - run: python -m uutisbotti ${{ inputs.dry_run && '--dry-run' || '' }}
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
       # Also after a failed run: items posted before the failure must not be posted again.

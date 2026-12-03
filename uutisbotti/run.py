@@ -60,6 +60,7 @@ def with_page_image(item: Item, source: dict, fetch_page, log) -> Item:
     except Exception as error:
         log(f"[{source['id']}] no image ({error}): {item.title}")
         return item
+    log(f"[{source['id']}] image: {image or 'none on page'}")
     return replace(item, image=image) if image else item
 
 
