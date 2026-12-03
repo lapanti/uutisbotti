@@ -5,6 +5,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
+from xml.etree.ElementTree import ParseError
 
 from uutisbotti import sources
 from uutisbotti.run import run
@@ -69,7 +70,7 @@ class MissingFieldsTest(unittest.TestCase):
         self.assertEqual(only.title, "Puisto & ranta")
 
     def test_malformed_xml_raises(self):
-        with self.assertRaises(Exception):
+        with self.assertRaises(ParseError):
             rss.parse(b"<rss><channel><item>", SOURCE)
 
     def test_fetch_needs_url(self):
