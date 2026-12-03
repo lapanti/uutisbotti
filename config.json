@@ -11,7 +11,7 @@
       "id": "kirkkonummenvihreat",
       "type": "rss",
       "url": "https://kirkkonummenvihreat.fi/feed/",
-      "categories": ["Tiedotteet"]
+      "categories": ["Tiedotteet", "Blogi"]
     }
   ]
 }
