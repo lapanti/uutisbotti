@@ -10,6 +10,7 @@ Source config keys (besides the generic `id`, `type`, `name`, `categories`):
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from datetime import timezone
 from email.utils import parsedate_to_datetime
 
 from ..http import get
@@ -28,9 +29,12 @@ def _date(value: str):
     if not value:
         return None
     try:
-        return parsedate_to_datetime(value)
+        parsed = parsedate_to_datetime(value)
     except (TypeError, ValueError):
         return None
+    # "-0000", a missing zone or a named one ("EEST") parse as naive. RFC 2822 reads "-0000" as
+    # UTC; assume it for the rest too, because naive and aware datetimes cannot be compared.
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
 def parse(xml: bytes, options: dict) -> list[Item]:
