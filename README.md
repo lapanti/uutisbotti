@@ -344,20 +344,16 @@ Kuivaharjoitus tuoreella `state.json`illa näyttää vain seedauksen; kokeile po
 ### Ulkoinen ajastin (Cloudflare)
 
 Tämän repon `feed`-ajastus ei käynnistynyt kertaakaan (joulukuu 2026), vaikka workflow oli
-käytössä ja käsin käynnistetyt ajot toimivat. Siksi [`trigger/`](trigger/) sisältää Cloudflare
-Workerin, joka käynnistää `feed`in GitHubin API:lla kolmesti päivässä (klo 7.47, 12.47 ja 17.47
-talviaikaa), samoin kuin *Run workflow*. Jos GitHubin oma ajastus alkaa toimia, ajoja tulee
-kuusi päivässä, puolen tunnin välein pareittain; `state.json`
-estää tuplat, ja Workerin voi poistaa.
+käytössä ja käsin käynnistetyt ajot toimivat. Siksi `feed`in käynnistää yhteinen Cloudflare
+Worker `botti-ajastin` (oma repo), joka hoitaa myös kokousbotin. Se käynnistää `feed`in GitHubin
+API:lla kolmesti päivässä (klo 7.47, 12.47 ja 17.47 talviaikaa), samoin kuin *Run workflow*. Jos
+GitHubin oma ajastus alkaa toimia, ajoja tulee kuusi päivässä, puolen tunnin välein pareittain;
+`state.json` estää tuplat.
 
-1. GitHub → Settings → Developer settings → Fine-grained tokens → **Generate new token**:
-   *Only select repositories* → tämä repo, *Repository permissions* → **Actions: Read and write**.
-2. Julkaise Worker: `cd trigger && npx wrangler deploy`.
-3. Lisää token: `npx wrangler secret put GITHUB_TOKEN` (tai Cloudflaren hallintapaneelissa:
-   Workers → `uutisbotti-trigger` → Settings → Variables and Secrets → *Secret*).
-
-Ajot näkyvät Actions-sivulla tapahtumalla `workflow_dispatch`, Workerin virheet Cloudflaren
-*Observability*-lokissa. Token vanhenee asetetun ajan jälkeen: uusi se ja toista kohta 3.
+Workerin token on fine-grained token, jolla on *Actions: Read and write* tähän repoon ja
+kokousbottiin. Ajot näkyvät Actions-sivulla tapahtumalla `workflow_dispatch`, Workerin virheet
+Cloudflaren *Observability*-lokissa (Workers → `botti-ajastin`). Token vanhenee asetetun ajan
+jälkeen: uusi se Workerin salaisuudeksi `GITHUB_TOKEN`.
 
 Webhook: Discord-kanavan asetukset → Integraatiot → Webhookit → Uusi webhook → Kopioi webhookin URL.
 Lisää se repoon: Settings → Secrets and variables → Actions → New repository secret

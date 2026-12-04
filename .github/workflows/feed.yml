@@ -6,7 +6,8 @@ name: feed
 on:
   schedule:
     # 07:17, 12:17, 17:17 Finnish winter time; off the hour, when GitHub's scheduler is least
-    # congested. The feeds change rarely. GitHub never ran this schedule here: trigger/ does it.
+    # congested. The feeds change rarely. GitHub never ran this schedule here: the shared
+    # botti-ajastin Cloudflare Worker dispatches it (see README, "Ulkoinen ajastin").
     - cron: "17 5,10,15 * * *"
   workflow_dispatch:
     inputs:
