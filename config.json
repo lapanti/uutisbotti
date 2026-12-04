@@ -12,6 +12,19 @@
       "type": "rss",
       "url": "https://kirkkonummenvihreat.fi/feed/",
       "categories": ["Tiedotteet", "Blogi"]
+    },
+    {
+      "id": "kirkkonummenvihreat-fb",
+      "type": "facebook",
+      "page_id": "275285312534515",
+      "token_env": "META_PAGE_TOKEN",
+      "skip_links_to": ["kirkkonummenvihreat.fi"]
+    },
+    {
+      "id": "kirkkonummenvihreat-ig",
+      "type": "instagram",
+      "ig_user_id": "17841404429476673",
+      "token_env": "META_PAGE_TOKEN"
     }
   ]
 }
