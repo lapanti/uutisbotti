@@ -5,7 +5,9 @@ name: feed
 # back after each run that changed it.
 on:
   schedule:
-    - cron: "17 * * * *"  # hourly; off the hour, when GitHub's scheduler is least congested
+    # 07:17, 12:17, 17:17 Finnish winter time; off the hour, when GitHub's scheduler is least
+    # congested. The feeds change rarely. GitHub never ran this schedule here: trigger/ does it.
+    - cron: "17 5,10,15 * * *"
   workflow_dispatch:
     inputs:
       dry_run:

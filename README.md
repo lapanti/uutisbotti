@@ -2,7 +2,7 @@
 
 Lukee RSS-syötteitä sekä Facebook-sivun ja Instagram-tilin postauksia ja postaa uudet kohteet
 Discord-kanavalle webhookin kautta. GitHub Actions ajaa
-botin kerran tunnissa. Syötteet, kategoriasuodatus ja webhookin nimi tulevat konfiguraatiosta;
+botin kolmesti päivässä. Syötteet, kategoriasuodatus ja webhookin nimi tulevat konfiguraatiosta;
 koodissa ei ole mitään yhden yhdistyksen omaa.
 
 - Postaus: otsikko linkkinä kirjoitukseen, lyhyt ote kuvauksesta (HTML poistettu, enintään 300
@@ -118,7 +118,8 @@ Botti ei koskaan tulosta osoitetta lokiin, ja GitHub peittää secretit lokista.
    päivää vanhan kirjoituksen tunniste (rivi listasta, huomaa pilkut) ja aja workflow uudelleen.
    Kirjoitus tulee kanavalle, ja tunniste palaa tiedostoon.
 
-Sen jälkeen botti ajaa itsensä kerran tunnissa (17 yli). GitHub voi viivästää ajastettuja
+Sen jälkeen botti ajaa itsensä kolmesti päivässä (klo 7.17, 12.17 ja 17.17 talviaikaa; cron on
+UTC:nä, joten kesällä tuntia myöhemmin). Tiheämpi ajastus: muuta `cron`-riviä `feed.yml`issä. GitHub voi viivästää ajastettuja
 ajoja ruuhka-aikoina. Jos ajastettuja ajoja ei tule lainkaan, ks.
 [Ulkoinen ajastin](#ulkoinen-ajastin-cloudflare).
 
@@ -332,7 +333,7 @@ Kuivaharjoitus tuoreella `state.json`illa näyttää vain seedauksen; kokeile po
 
 ## GitHub Actions
 
-- `feed.yml`: kerran tunnissa (ja käsin *Run workflow*). Secretit: `DISCORD_WEBHOOK_URL` ja
+- `feed.yml`: kolmesti päivässä (ja käsin *Run workflow*). Secretit: `DISCORD_WEBHOOK_URL` ja
   Facebook/Instagram-lähteille `META_PAGE_TOKEN`.
   Committaa `state.json`in vain, jos se muuttui.
 - `keepalive.yml`: GitHub poistaa ajastetut workflowt käytöstä julkisessa repossa 60 päivän
@@ -344,8 +345,9 @@ Kuivaharjoitus tuoreella `state.json`illa näyttää vain seedauksen; kokeile po
 
 Tämän repon `feed`-ajastus ei käynnistynyt kertaakaan (joulukuu 2026), vaikka workflow oli
 käytössä ja käsin käynnistetyt ajot toimivat. Siksi [`trigger/`](trigger/) sisältää Cloudflare
-Workerin, joka käynnistää `feed`in GitHubin API:lla kerran tunnissa (47 yli, UTC), samoin kuin
-*Run workflow*. Jos GitHubin oma ajastus alkaa toimia, ajoja tulee kaksi tunnissa; `state.json`
+Workerin, joka käynnistää `feed`in GitHubin API:lla kolmesti päivässä (klo 7.47, 12.47 ja 17.47
+talviaikaa), samoin kuin *Run workflow*. Jos GitHubin oma ajastus alkaa toimia, ajoja tulee
+kuusi päivässä, puolen tunnin välein pareittain; `state.json`
 estää tuplat, ja Workerin voi poistaa.
 
 1. GitHub → Settings → Developer settings → Fine-grained tokens → **Generate new token**:

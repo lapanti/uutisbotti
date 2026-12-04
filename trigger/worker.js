@@ -1,4 +1,4 @@
-// Cloudflare Worker that starts the `feed` workflow through GitHub's API once an hour.
+// Cloudflare Worker that starts the `feed` workflow through GitHub's API three times a day.
 //
 // GitHub's own `schedule` trigger never fired in this repository (see README, "Ajastus"), while
 // manual `workflow_dispatch` runs work. This Worker sends that same dispatch on a Cloudflare cron
