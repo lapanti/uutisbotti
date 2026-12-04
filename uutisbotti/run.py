@@ -6,6 +6,7 @@ import json
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from . import discord, http, sources
 from .items import Item
@@ -32,6 +33,17 @@ def matching_category(item: Item, wanted: list[str] | None) -> tuple[bool, str |
     return False, None
 
 
+def linked_domain(item: Item, domains: list[str] | None) -> str | None:
+    """The first of `domains` (or a subdomain of one) that the item shares a link to, or None."""
+    for link in item.links:
+        host = (urlsplit(link).hostname or "").casefold()
+        for domain in domains or []:
+            domain = domain.casefold().strip(".")
+            if host == domain or host.endswith("." + domain):
+                return domain
+    return None
+
+
 def plan(source: dict, items: list[Item], state: State, now: datetime, max_age_days: float | None) -> Plan:
     result = Plan()
     oldest = now - timedelta(days=max_age_days) if max_age_days else None
@@ -39,8 +51,11 @@ def plan(source: dict, items: list[Item], state: State, now: datetime, max_age_d
         if state.seen(source["id"], item.id):
             continue
         passes, label = matching_category(item, source.get("categories"))
+        domain = linked_domain(item, source.get("skip_links_to"))
         if not passes:
             result.skip.append((item, "category: " + (", ".join(item.categories) or "none")))
+        elif domain:
+            result.skip.append((item, f"links to {domain}"))
         elif oldest and item.published and item.published < oldest:
             result.skip.append((item, f"older than {max_age_days} days"))
         else:
@@ -52,8 +67,9 @@ def plan(source: dict, items: list[Item], state: State, now: datetime, max_age_d
 
 def with_page_image(item: Item, source: dict, fetch_page, log) -> Item:
     """Feeds rarely carry images, so read the share image (og:image) from the post's own page.
-    Only done for items about to be posted. `"page_image": false` in the source turns it off."""
-    if item.image or not item.url or not source.get("page_image", True):
+    Only done for items about to be posted. `"page_image": false` in the source turns it off; it is
+    off by default for types whose items carry their own image (see `sources.PAGE_IMAGE_DEFAULT`)."""
+    if item.image or not item.url or not sources.page_image(source):
         return item
     try:
         image = meta_image(fetch_page(item.url).decode("utf-8", errors="replace"))

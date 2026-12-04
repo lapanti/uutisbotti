@@ -1,0 +1,29 @@
+{
+  "data": [
+    {
+      "id": "17900000000000003",
+      "caption": "  Puistotalkoot lauantaina!  \nTule mukaan. #kirkkonummi",
+      "permalink": "https://www.instagram.com/p/AAA/",
+      "timestamp": "2026-12-03T09:31:00+0000",
+      "media_type": "IMAGE",
+      "media_url": "https://cdninstagram.example/talkoot.jpg"
+    },
+    {
+      "id": "17900000000000002",
+      "caption": "Video valtuustosta",
+      "permalink": "https://www.instagram.com/reel/BBB/",
+      "timestamp": "2026-12-02T18:00:00+0000",
+      "media_type": "VIDEO",
+      "media_url": "https://cdninstagram.example/video.mp4",
+      "thumbnail_url": "https://cdninstagram.example/video.jpg"
+    },
+    {
+      "id": "17900000000000001",
+      "permalink": "https://www.instagram.com/p/CCC/",
+      "timestamp": "2026-12-01T12:00:00+0000",
+      "media_type": "CAROUSEL_ALBUM",
+      "media_url": "https://cdninstagram.example/album.jpg"
+    }
+  ],
+  "paging": {"cursors": {"before": "a", "after": "b"}}
+}

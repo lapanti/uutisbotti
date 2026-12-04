@@ -16,7 +16,19 @@ TIMEOUT = 30
 
 
 class HttpError(Exception):
-    pass
+    """The message is safe to log. `body` is the error response, for callers that can parse it
+    (e.g. the Graph API's JSON error); it is never part of the message."""
+
+    def __init__(self, message: str, body: bytes = b""):
+        super().__init__(message)
+        self.body = body
+
+
+def _error_body(error: urllib.error.HTTPError) -> bytes:
+    try:
+        return error.read(64 * 1024)
+    except Exception:
+        return b""
 
 
 def get(url: str) -> bytes:
@@ -25,8 +37,8 @@ def get(url: str) -> bytes:
         with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
             return response.read()
     except urllib.error.HTTPError as error:
-        error.close()
-        raise HttpError(f"GET failed: HTTP {error.code}") from None
+        with error:  # read the body (Graph's JSON error), then close the connection
+            raise HttpError(f"GET failed: HTTP {error.code}", _error_body(error)) from None
     except (urllib.error.URLError, TimeoutError) as error:
         raise HttpError(f"GET failed: {getattr(error, 'reason', error)}") from None
     except Exception as error:

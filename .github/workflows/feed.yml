@@ -38,6 +38,8 @@ jobs:
         env:
           PAGE_IMAGE: ${{ inputs.page_image }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          # Facebook/Instagram sources name it in token_env. GitHub masks it in the log.
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
       # Also after a failed run: items posted before the failure must not be posted again.
       - name: commit state
         if: ${{ !cancelled() }}
