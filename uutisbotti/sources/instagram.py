@@ -4,7 +4,7 @@ Login): GET /{ig-user-id}/media with the linked Facebook Page's access token.
 Source config keys (besides the generic ones and those in `meta.py`):
     ig_user_id    the Instagram account's id, from GET /{page-id}?fields=instagram_business_account
 
-The title is the caption's first line, the excerpt the rest. The image is `media_url` (for an album,
+The title is the caption's first sentence (`meta.split_text`), the excerpt the rest. The image is `media_url` (for an album,
 its cover) or, for a video, `thumbnail_url`.
 """
 

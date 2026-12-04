@@ -3,7 +3,7 @@
 Source config keys (besides the generic ones and those in `meta.py`):
     page_id    the Page's numeric id (required)
 
-The title is the post's first line, the excerpt the rest. `links` holds the shared links' real
+The title is the post's first sentence (`meta.split_text`), the excerpt the rest. `links` holds the shared links' real
 targets (`unshimmed_url`, i.e. not the l.facebook.com redirect), so `skip_links_to` can drop posts
 that only share an article the RSS source already posts.
 """
