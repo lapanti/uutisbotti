@@ -61,6 +61,30 @@ class FacebookParseTest(unittest.TestCase):
         self.assertEqual(len(fb_items()), 3)
 
 
+class TitleTest(unittest.TestCase):
+    def test_first_sentence_of_the_first_line(self):
+        text = ("Porkkalan lukio täyttää 60 vuotta. Lauantaina 14.11. lukio juhlii Majvikissa.\n"
+                "Vuosikymmenten ajan lukio on ollut hyvä.")
+        self.assertEqual(meta.split_text(text, 300), (
+            "Porkkalan lukio täyttää 60 vuotta.",
+            "Lauantaina 14.11. lukio juhlii Majvikissa. Vuosikymmenten ajan lukio on ollut hyvä."))
+
+    def test_dates_times_and_emoji_do_not_end_a_sentence(self):
+        for line in ("Tilaisuus 30.11. klo 17.30 Fyyrissä", "Panelistit ovat selvillä! 🌲",
+                     "Valoa, ei väkivaltaa!", "‼️ Vihreät jättää välikysymyksen: Suomen luonto EI saa olla kaupan."):
+            self.assertEqual(meta.first_sentence(line), (line, ""))
+
+    def test_short_opening_takes_the_next_sentence(self):
+        self.assertEqual(meta.first_sentence("Mitä kuuluu Kirkkonummi? Paneeli on maanantaina. Tervetuloa."),
+                         ("Mitä kuuluu Kirkkonummi? Paneeli on maanantaina.", "Tervetuloa."))
+
+    def test_question_and_quote(self):
+        self.assertEqual(meta.first_sentence("Mitä Keskusmetsälle pitäisi tapahtua? Paneeli kertoo."),
+                         ("Mitä Keskusmetsälle pitäisi tapahtua?", "Paneeli kertoo."))
+        self.assertEqual(meta.first_sentence('Valtuutettu sanoi kokouksessa "Ei käy." Sitten äänestettiin.'),
+                         ('Valtuutettu sanoi kokouksessa "Ei käy."', "Sitten äänestettiin."))
+
+
 class InstagramParseTest(unittest.TestCase):
     def test_image_post(self):
         first = ig_items()[0]

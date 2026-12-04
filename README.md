@@ -247,7 +247,7 @@ Blogin tai aloitteiden lisääminen: `"categories": ["Tiedotteet", "Blogi", "Alo
 
 Botti lukee sivun omat postaukset (`GET /{page-id}/posts`) ja Instagram-tilin julkaisut
 (`GET /{ig-user-id}/media`) Meta Graph API:sta yhdellä sivun tokenilla. Otsikoksi tulee tekstin
-ensimmäinen rivi ja otteeksi loput. Kuva on postauksen oma kuva (videosta pikkukuva), ja botti
+ensimmäinen virke (alle 30 merkin avaus saa seuraavan virkkeen mukaan) ja otteeksi loput. Kuva on postauksen oma kuva (videosta pikkukuva), ja botti
 lataa sen liitteeksi kuten RSS-kuvat. Alatunnisteeseen tulee "Facebook" tai "Instagram".
 
 Token on salaisuus: se kulkee Graph API -pyynnön osoitteessa, joten botti ei koskaan tulosta

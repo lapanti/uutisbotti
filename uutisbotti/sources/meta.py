@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import urllib.parse
 from datetime import datetime
 
@@ -69,13 +70,30 @@ def _describe_error(error: HttpError, secret: str) -> str:
     return text.replace(secret, "[token]") if secret else text
 
 
+_SENTENCE_END = re.compile(r"[.!?…]+[\"”’)]*\s+")
+MIN_TITLE = 30  # a shorter opening ("Mitä kuuluu Kirkkonummi?", "Hei jäsen!") takes the next sentence too
+
+
+def first_sentence(line: str) -> tuple[str, str]:
+    """(first sentence, rest). A sentence ends at . ! ? or … followed by space and a capital letter
+    or a digit, so dates such as '14.11. lukio' and times such as 'klo 17.30' don't end one."""
+    for match in _SENTENCE_END.finditer(line):
+        following = line[match.end():match.end() + 1]
+        title = line[:match.end()].rstrip()
+        if (following.isupper() or following.isdigit()) and len(title) >= MIN_TITLE:
+            return title, line[match.end():]
+    return line, ""
+
+
 def split_text(text: str | None, length: int) -> tuple[str, str]:
-    """(title, summary): the first non-empty line, trimmed, and the rest as the excerpt."""
+    """(title, summary): the first sentence of the first non-empty line, and the rest as the excerpt.
+    Posts often open with a whole paragraph on one line, which is too long for a title."""
     lines = [line.strip() for line in (text or "").splitlines()]
     lines = [line for line in lines if line]
     if not lines:
         return "", ""
-    return lines[0], trim(" ".join(lines[1:]), length)
+    title, rest = first_sentence(lines[0])
+    return title, trim(" ".join([rest, *lines[1:]]).strip(), length)
 
 
 def timestamp(value: str | None) -> datetime | None:
