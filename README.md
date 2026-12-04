@@ -288,7 +288,7 @@ osoitetta, ja virheilmoituksissa on vain Graph API:n virhekoodi ja -viesti. Äl�
 8. **Paikallisesti** pidä token repon ulkopuolella, esim. `~/.config/uutisbotti/meta-token`.
    Uusi lähde vain seedataan, joten kokeile erillisellä konfiguraatiolla, jossa on pelkät uudet
    lähteet (vaihe 9), ja tilatiedostolla, jossa lähteet ovat jo tuttuja mutta mitään ei ole nähty,
-   esim. `/tmp/meta-state.json`: `{"kirkkonummenvihreat-fb": [], "kirkkonummenvihreat-ig": []}`.
+   esim. `/tmp/meta-state.json`: `{"sources": {"kirkkonummenvihreat-fb": {"seen": []}, "kirkkonummenvihreat-ig": {"seen": []}}}`.
    Kuivaharjoitus tulostaa silloin viestit, jotka postattaisiin:
    ```sh
    META_PAGE_TOKEN="$(cat ~/.config/uutisbotti/meta-token)" python -m uutisbotti --dry-run --config /tmp/meta-config.json --state /tmp/meta-state.json
