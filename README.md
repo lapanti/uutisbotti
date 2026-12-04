@@ -118,8 +118,9 @@ Botti ei koskaan tulosta osoitetta lokiin, ja GitHub peittää secretit lokista.
    päivää vanhan kirjoituksen tunniste (rivi listasta, huomaa pilkut) ja aja workflow uudelleen.
    Kirjoitus tulee kanavalle, ja tunniste palaa tiedostoon.
 
-Sen jälkeen botti ajaa itsensä kerran tunnissa (seitsemän yli). GitHub voi viivästää ajastettuja
-ajoja ruuhka-aikoina.
+Sen jälkeen botti ajaa itsensä kerran tunnissa (17 yli). GitHub voi viivästää ajastettuja
+ajoja ruuhka-aikoina. Jos ajastettuja ajoja ei tule lainkaan, ks.
+[Ulkoinen ajastin](#ulkoinen-ajastin-cloudflare).
 
 Omalla koneella (Python 3.12 tai uudempi, ei asennettavaa):
 
@@ -338,6 +339,23 @@ Kuivaharjoitus tuoreella `state.json`illa näyttää vain seedauksen; kokeile po
   hiljaisuuden jälkeen. Keepalive ottaa `feed`in uudelleen käyttöön kerran kuussa committaamatta.
 - `test.yml`: lint (ruff) ja testit Python 3.12:lla ja uusimmalla vakaalla versiolla jokaiseen
   pull requestiin ja `main`-haaran pushiin. Ei käytä secretejä eikä verkkoa.
+
+### Ulkoinen ajastin (Cloudflare)
+
+Tämän repon `feed`-ajastus ei käynnistynyt kertaakaan (joulukuu 2026), vaikka workflow oli
+käytössä ja käsin käynnistetyt ajot toimivat. Siksi [`trigger/`](trigger/) sisältää Cloudflare
+Workerin, joka käynnistää `feed`in GitHubin API:lla kerran tunnissa (47 yli, UTC), samoin kuin
+*Run workflow*. Jos GitHubin oma ajastus alkaa toimia, ajoja tulee kaksi tunnissa; `state.json`
+estää tuplat, ja Workerin voi poistaa.
+
+1. GitHub → Settings → Developer settings → Fine-grained tokens → **Generate new token**:
+   *Only select repositories* → tämä repo, *Repository permissions* → **Actions: Read and write**.
+2. Julkaise Worker: `cd trigger && npx wrangler deploy`.
+3. Lisää token: `npx wrangler secret put GITHUB_TOKEN` (tai Cloudflaren hallintapaneelissa:
+   Workers → `uutisbotti-trigger` → Settings → Variables and Secrets → *Secret*).
+
+Ajot näkyvät Actions-sivulla tapahtumalla `workflow_dispatch`, Workerin virheet Cloudflaren
+*Observability*-lokissa. Token vanhenee asetetun ajan jälkeen: uusi se ja toista kohta 3.
 
 Webhook: Discord-kanavan asetukset → Integraatiot → Webhookit → Uusi webhook → Kopioi webhookin URL.
 Lisää se repoon: Settings → Secrets and variables → Actions → New repository secret

@@ -1,0 +1,13 @@
+name = "uutisbotti-trigger"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+# Scheduled only: no public URL.
+workers_dev = false
+
+[triggers]
+# UTC, half an hour off feed.yml's own schedule (17 past), so two runs never start at once and
+# check out the same state.json.
+crons = ["47 * * * *"]
+
+[observability]
+enabled = true
