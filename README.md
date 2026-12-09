@@ -334,7 +334,7 @@ Kuivaharjoitus tuoreella `state.json`illa näyttää vain seedauksen; kokeile po
 ## GitHub Actions
 
 - `feed.yml`: kolmesti päivässä (ja käsin *Run workflow*). Secretit: `DISCORD_WEBHOOK_URL` ja
-  Facebook/Instagram-lähteille `META_PAGE_TOKEN`.
+  Facebook/Instagram-lähteille `META_PAGE_TOKEN`, valinnaisesti `HEALTHCHECK_URL` (ks. Valvonta).
   Committaa `state.json`in vain, jos se muuttui.
 - `keepalive.yml`: GitHub poistaa ajastetut workflowt käytöstä julkisessa repossa 60 päivän
   hiljaisuuden jälkeen. Keepalive ottaa `feed`in uudelleen käyttöön kerran kuussa committaamatta.
@@ -354,6 +354,16 @@ Workerin token on fine-grained token, jolla on *Actions: Read and write* tähän
 kokousbottiin. Ajot näkyvät Actions-sivulla tapahtumalla `workflow_dispatch`, Workerin virheet
 Cloudflaren *Observability*-lokissa (Workers → `botti-ajastin`). Token vanhenee asetetun ajan
 jälkeen: uusi se Workerin salaisuudeksi `GITHUB_TOKEN`.
+
+### Valvonta
+
+GitHub ilmoittaa epäonnistuneesta ajosta, mutta ei ajosta, joka jäi kokonaan käynnistymättä (esim.
+Workerin token vanheni). Siksi `feed` lähettää lopuksi pingin `HEALTHCHECK_URL`-osoitteeseen:
+onnistuneesta ajosta osoitteeseen sellaisenaan, epäonnistuneesta perään `/fail`. Esimerkiksi
+[healthchecks.io](https://healthchecks.io):ssa luo tarkistus, jonka aikataulu on cron
+`47 5,10,15 * * *` (UTC, Workerin ajat) ja armonaika 1 tunti, ja kopioi sen ping-osoite secretiksi.
+Palvelu hälyttää sekä `/fail`-pingistä että pingin puuttumisesta. Ilman secretiä, `dry_run`-ajossa
+ja `page_image`-ajossa askel ohitetaan.
 
 Webhook: Discord-kanavan asetukset → Integraatiot → Webhookit → Uusi webhook → Kopioi webhookin URL.
 Lisää se repoon: Settings → Secrets and variables → Actions → New repository secret
