@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -94,9 +95,25 @@ def download_image(item: Item, source: dict, fetch_page, log):
     return file
 
 
+# A site sometimes answers once with a cut-off or broken page (a feed that does not parse, a 5xx).
+# A later try usually gets the real one; only a source that keeps failing fails the run.
+FETCH_ATTEMPTS = 3
+FETCH_RETRY_WAIT = 20  # seconds
+
+
+def fetch_with_retry(source: dict, fetch, sleep, log) -> list[Item]:
+    for attempt in range(1, FETCH_ATTEMPTS):
+        try:
+            return fetch(source)
+        except Exception as error:
+            log(f"[{source['id']}] fetch attempt {attempt} failed ({error}), retrying")
+            sleep(FETCH_RETRY_WAIT)
+    return fetch(source)  # the last try raises to the caller
+
+
 def run(config: dict, state_path: Path, webhook_url: str | None, *, dry_run: bool, seed: bool,
         now: datetime | None = None, fetch=sources.fetch, send=discord.send, fetch_page=http.get,
-        log=print) -> int:
+        log=print, sleep=time.sleep) -> int:
     """Returns the process exit code: 0 when every source was handled, 1 otherwise."""
     now = now or datetime.now(timezone.utc)
     state = State.load(state_path)
@@ -108,7 +125,7 @@ def run(config: dict, state_path: Path, webhook_url: str | None, *, dry_run: boo
     for source in config["sources"]:
         sid = source["id"]
         try:
-            items = fetch(source)
+            items = fetch_with_retry(source, fetch, sleep, log)
         except Exception as error:  # one broken source must not stop the others
             log(f"[{sid}] fetch failed: {error}")
             failed = True

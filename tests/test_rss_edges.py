@@ -112,7 +112,8 @@ class RunWithOddFeedsTest(unittest.TestCase):
             return {}
 
         return run(config, self.state, "https://hook.invalid", dry_run=False, seed=False, now=NOW,
-                   fetch=fetch, send=send, fetch_page=lambda url: b"", log=self.log.append)
+                   fetch=fetch, send=send, fetch_page=lambda url: b"", log=self.log.append,
+                   sleep=lambda seconds: None)
 
     def test_naive_and_missing_dates_post_in_order_without_crashing(self):
         State({"esim": []}).save(self.state)
