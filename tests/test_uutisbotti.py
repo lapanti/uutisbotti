@@ -93,7 +93,7 @@ class RunTest(unittest.TestCase):
     def go(self, source=SOURCE, feed=None, **kwargs):
         config = {"webhook": {"username": "Botti", "color": "#2e7d32"}, "sources": [source], **kwargs.pop("config", {})}
         return run(config, self.state, "https://hook.invalid", now=NOW,
-                   fetch=lambda s: feed if feed is not None else rss.parse(FIXTURE, s),
+                   fetch=kwargs.pop("fetch", lambda s: feed if feed is not None else rss.parse(FIXTURE, s)),
                    send=self.fake_send, log=self.log.append,
                    **{"dry_run": False, "seed": False, "fetch_page": lambda url: PAGE, **kwargs})
 
@@ -203,14 +203,35 @@ class RunTest(unittest.TestCase):
     def test_fetch_failure_does_not_touch_state(self):
         self.seed_without()
 
+        calls, waits = [], []
+
         def broken(source):
+            calls.append(source["id"])
             raise RuntimeError("down")
 
         before = self.state.read_text()
         code = run({"sources": [SOURCE]}, self.state, "x", dry_run=False, seed=False, now=NOW,
-                   fetch=broken, send=None, log=self.log.append)
+                   fetch=broken, send=None, log=self.log.append, sleep=waits.append)
         self.assertEqual(code, 1)
         self.assertEqual(self.state.read_text(), before)
+        self.assertEqual(len(calls), 3)  # retried before giving up
+        self.assertEqual(len(waits), 2)
+        self.assertIn("[esim] fetch failed: down", self.log)
+
+    def test_fetch_that_fails_once_is_retried(self):
+        self.seed_without("https://example.org/?p=103")
+        answers = [RuntimeError("mismatched tag: line 93, column 2")]
+
+        def flaky(source):
+            if answers:
+                raise answers.pop()
+            return rss.parse(FIXTURE, source)
+
+        waits = []
+        self.assertEqual(self.go(fetch=flaky, sleep=waits.append), 0)
+        self.assertEqual(waits, [20])
+        self.assertEqual(len(self.sent), 1)
+        self.assertFalse(any("fetch failed" in line for line in self.log))
 
 
 class PayloadTest(unittest.TestCase):
