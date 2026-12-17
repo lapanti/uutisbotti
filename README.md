@@ -343,12 +343,15 @@ Kuivaharjoitus tuoreella `state.json`illa näyttää vain seedauksen; kokeile po
 
 ### Ulkoinen ajastin (Cloudflare)
 
-Tämän repon `feed`-ajastus ei käynnistynyt kertaakaan (joulukuu 2026), vaikka workflow oli
-käytössä ja käsin käynnistetyt ajot toimivat. Siksi `feed`in käynnistää yhteinen Cloudflare
-Worker `botti-ajastin` (oma repo), joka hoitaa myös kokousbotin. Se käynnistää `feed`in GitHubin
-API:lla kolmesti päivässä (klo 7.47, 12.47 ja 17.47 talviaikaa), samoin kuin *Run workflow*. Jos
-GitHubin oma ajastus alkaa toimia, ajoja tulee kuusi päivässä, puolen tunnin välein pareittain;
-`state.json` estää tuplat.
+Tämän repon `feed`-ajastukseen ei voi luottaa: aluksi se ei käynnistynyt kertaakaan, vaikka
+workflow oli käytössä ja käsin käynnistetyt ajot toimivat. Siksi `feed`in käynnistää yhteinen
+Cloudflare Worker `botti-ajastin` (oma repo), joka hoitaa myös kokousbotin. Se käynnistää `feed`in
+GitHubin API:lla kolmesti päivässä (klo 7.47, 12.47 ja 17.47 talviaikaa), samoin kuin *Run
+workflow*.
+
+GitHubin oma ajastus käynnistää ajon silti silloin tällöin: 4.12.2026 alkaen noin kerran päivässä,
+20 minuutista 10 tuntiin myöhässä. Ne näkyvät Actions-sivulla tapahtumalla `schedule`. Ylimääräinen
+ajo ei haittaa: `concurrency` laittaa sen jonoon, ja `state.json` estää tuplat.
 
 Workerin token on fine-grained token, jolla on *Actions: Read and write* tähän repoon ja
 kokousbottiin. Ajot näkyvät Actions-sivulla tapahtumalla `workflow_dispatch`, Workerin virheet

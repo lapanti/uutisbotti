@@ -6,8 +6,11 @@ name: feed
 on:
   schedule:
     # 07:17, 12:17, 17:17 Finnish winter time; off the hour, when GitHub's scheduler is least
-    # congested. The feeds change rarely. GitHub never ran this schedule here: the shared
-    # botti-ajastin Cloudflare Worker dispatches it (see README, "Ulkoinen ajastin").
+    # congested. The feeds change rarely. The runs that count come from the shared botti-ajastin
+    # Cloudflare Worker, which dispatches this workflow on time at :47 (see README, "Ulkoinen
+    # ajastin"). GitHub runs this schedule only now and then: from 2026-12-04 about once a day,
+    # 20 minutes to 10 hours late. Such an extra run is harmless: the concurrency group queues it
+    # and state.json keeps it from posting an item twice.
     - cron: "17 5,10,15 * * *"
   workflow_dispatch:
     inputs:
