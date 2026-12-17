@@ -37,11 +37,35 @@ def _date(value: str):
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
+def _snippet(data: bytes, limit: int) -> str:
+    text = data.decode("utf-8", "replace").strip()
+    return repr(text[:limit] + ("…" if len(text) > limit else ""))
+
+
+def _parse_error(xml: bytes, error: ET.ParseError) -> ET.ParseError:
+    """The error with what the site sent: its size, its start (an HTML page or an XML feed?) and
+    the lines at the error. A broken answer is gone once the run ends, so the log is all there is.
+    The feed is public, so its text is safe in the public CI log."""
+    line_no = error.position[0]
+    lines = xml.splitlines()
+    first = max(line_no - 1, 1)
+    near = " | ".join(_snippet(line, 160) for line in lines[first - 1:line_no])
+    where = f"lines {first}-{line_no}" if first < line_no else f"line {line_no}"
+    message = f"{error}; {len(xml)} bytes, starts {_snippet(xml, 80)}, {where}: {near}"
+    described = ET.ParseError(message)
+    described.code, described.position = error.code, error.position
+    return described
+
+
 def parse(xml: bytes, options: dict) -> list[Item]:
     """Parse an RSS 2.0 document into items, in feed order."""
     drop = options.get("drop_paragraphs", DEFAULT_DROP_PARAGRAPHS)
     length = int(options.get("excerpt_length", DEFAULT_EXCERPT_LENGTH))
-    channel = ET.fromstring(xml).find("channel")
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError as error:
+        raise _parse_error(xml, error) from None
+    channel = root.find("channel")
     if channel is None:
         raise ValueError("not an RSS 2.0 feed: no <channel>")
     items = []

@@ -73,6 +73,23 @@ class MissingFieldsTest(unittest.TestCase):
         with self.assertRaises(ParseError):
             rss.parse(b"<rss><channel><item>", SOURCE)
 
+    def test_parse_error_shows_what_the_site_sent(self):
+        page = b"<!DOCTYPE html>\n<html>\n<body>\n<p>Huoltokatko\n</body>\n</html>\n"
+        with self.assertRaises(ParseError) as caught:
+            rss.parse(page, SOURCE)
+        message = str(caught.exception)
+        self.assertIn("mismatched tag: line 5, column 2", message)
+        self.assertIn(f"{len(page)} bytes", message)
+        self.assertIn("starts '<!DOCTYPE html>", message)
+        self.assertIn("lines 4-5: '<p>Huoltokatko' | '</body>'", message)
+        self.assertEqual(caught.exception.position, (5, 2))
+
+    def test_parse_error_snippets_are_short(self):
+        with self.assertRaises(ParseError) as caught:
+            rss.parse(b"<rss>" + b"x" * 1000 + b"</channel>", SOURCE)
+        self.assertLess(len(str(caught.exception)), 400)
+        self.assertIn(", line 1: '<rss>xxx", str(caught.exception))
+
     def test_fetch_needs_url(self):
         with self.assertRaises(ValueError):
             rss.fetch({"id": "esim", "type": "rss"})
