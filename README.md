@@ -111,7 +111,7 @@ Botti ei koskaan tulosta osoitetta lokiin, ja GitHub peittää secretit lokista.
 1. **Kuivaharjoitus**: Actions → **feed** → **Run workflow** → rasti kohtaan *Only print what
    would be posted* → **Run workflow**. Avaa ajo ja `python -m uutisbotti` -vaihe. Tyhjällä
    `state.json`illa lokissa on `[<id>] seeded N items, posted nothing`. Jos siinä on
-   `fetch failed`, syötteen osoite on väärin.
+   `fetch failed` tai `fetch blocked`, syötteen osoite on luultavasti väärin.
 2. **Oikea ajo**: sama ilman rastia. Se seedaa ja committaa `state.json`in
    (`chore(state): update <päivä>`). Discordiin ei tule vielä mitään: niin kuuluu.
 3. **Testipostaus**: poista `state.json`ista yksi kategorioihin osuvan, alle `max_age_days`
@@ -169,7 +169,7 @@ Ajojen lokit: Actions → **feed** → ajo → `python -m uutisbotti`. Jokainen 
   HTML-sivun, luultavasti palveluntarjoajan bottisuojauksen välisivun. Se osuu satunnaisesti
   GitHubin osoitteisiin ja on tähän asti mennyt ohi seuraaviin ajoihin mennessä. Kirjoituksia ei
   katoa: ne postataan, kun syöte taas vastaa. Ajo epäonnistuu vasta, kun esto on kestänyt
-  vuorokauden. Pysyvä korjaus: pyydä sivuston ylläpitoa tai webhotellia päästämään `/feed/` läpi
+  vuorokauden. Uusi lähde ja `--seed` epäonnistuvat heti, koska osoite voi olla väärä. Pysyvä korjaus: pyydä sivuston ylläpitoa tai webhotellia päästämään `/feed/` läpi
   bottisuojauksesta.
 - **`DISCORD_WEBHOOK_URL is not set`.** Secret puuttuu tai sen nimi on väärin (vaihe 4).
 - **State-commit epäonnistuu (`403`).** Settings → Actions → General → *Workflow permissions* →

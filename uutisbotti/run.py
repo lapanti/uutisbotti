@@ -134,7 +134,8 @@ def run(config: dict, state_path: Path, webhook_url: str | None, *, dry_run: boo
         except HtmlInsteadOfFeed as error:
             since = state.blocked(sid, now)
             log(f"[{sid}] fetch blocked since {since:%Y-%m-%d %H:%M} UTC: {error}")
-            if now - since >= BLOCK_TOLERANCE:
+            # A source that has never worked may simply have the wrong URL, and --seed must seed.
+            if seed or not state.knows(sid) or now - since >= BLOCK_TOLERANCE:
                 failed = True
             else:
                 log(f"[{sid}] left for the next run")

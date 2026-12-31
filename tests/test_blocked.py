@@ -42,9 +42,9 @@ class BlockedRunTest(unittest.TestCase):
         State({"a": ["old"]}).save(self.path)
         self.sent = []
 
-    def go(self, pages, after=timedelta(0), dry_run=False):
+    def go(self, pages, after=timedelta(0), dry_run=False, seed=False):
         config = {"sources": [{"id": sid, "type": "rss", "page_image": False} for sid in pages]}
-        return run(config, self.path, "https://example.org/hook", dry_run=dry_run, seed=False, now=START + after,
+        return run(config, self.path, "https://example.org/hook", dry_run=dry_run, seed=seed, now=START + after,
                    fetch=lambda source: rss.parse(pages[source["id"]], source),
                    send=lambda url, message, files=None: self.sent.append(message),
                    log=lambda line: None, sleep=lambda seconds: None)
@@ -70,8 +70,11 @@ class BlockedRunTest(unittest.TestCase):
         # A new block starts its own day.
         self.assertEqual(self.go({"a": BLOCK_PAGE}, after=timedelta(days=3)), 0)
 
-    def test_source_blocked_on_its_first_run_is_still_seeded(self):
-        self.go({"new": BLOCK_PAGE})
+    def test_seed_run_that_gets_no_feed_fails(self):
+        self.assertEqual(self.go({"a": BLOCK_PAGE}, seed=True), 1)
+
+    def test_source_blocked_on_its_first_run_fails_and_is_still_seeded_later(self):
+        self.assertEqual(self.go({"new": BLOCK_PAGE}), 1)  # perhaps a wrong URL
         self.assertEqual(self.go({"new": FEED}), 0)
         self.assertEqual(self.sent, [])
         self.assertEqual(self.data()["sources"]["new"]["seen"], ["g1"])
