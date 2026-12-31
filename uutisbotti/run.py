@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 from . import discord, http, sources
 from .items import Item
+from .sources.rss import HtmlInsteadOfFeed
 from .state import State
 from .text import meta_image
 
@@ -96,9 +97,13 @@ def download_image(item: Item, source: dict, fetch_page, log):
 
 
 # A site sometimes answers once with a cut-off or broken page (a feed that does not parse, a 5xx).
-# A later try usually gets the real one; only a source that keeps failing fails the run.
+# A later try can get the real one; only a source that keeps failing fails the run.
 FETCH_ATTEMPTS = 3
 FETCH_RETRY_WAIT = 20  # seconds
+
+# An HTML page instead of the feed rarely goes away within a run, but has by a later one (see
+# `HtmlInsteadOfFeed`). Nothing is lost meanwhile, so it fails the run only after this long.
+BLOCK_TOLERANCE = timedelta(hours=24)
 
 
 def fetch_with_retry(source: dict, fetch, sleep, log) -> list[Item]:
@@ -126,11 +131,22 @@ def run(config: dict, state_path: Path, webhook_url: str | None, *, dry_run: boo
         sid = source["id"]
         try:
             items = fetch_with_retry(source, fetch, sleep, log)
+        except HtmlInsteadOfFeed as error:
+            since = state.blocked(sid, now)
+            log(f"[{sid}] fetch blocked since {since:%Y-%m-%d %H:%M} UTC: {error}")
+            if now - since >= BLOCK_TOLERANCE:
+                failed = True
+            else:
+                log(f"[{sid}] left for the next run")
+            if not dry_run:
+                state.save(state_path)
+            continue
         except Exception as error:  # one broken source must not stop the others
             log(f"[{sid}] fetch failed: {error}")
             failed = True
             continue
 
+        state.unblocked(sid)
         if seed or not state.knows(sid):
             # First run for this source: remember the backlog without posting it.
             state.add_source(sid)

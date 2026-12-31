@@ -9,6 +9,7 @@ Source config keys (besides the generic `id`, `type`, `name`, `categories`):
 
 from __future__ import annotations
 
+import re
 import xml.etree.ElementTree as ET
 from datetime import timezone
 from email.utils import parsedate_to_datetime
@@ -18,6 +19,11 @@ from ..items import Item
 from ..text import DEFAULT_DROP_PARAGRAPHS, html_to_text, trim
 
 DEFAULT_EXCERPT_LENGTH = 300
+
+
+class HtmlInsteadOfFeed(ET.ParseError):
+    """The site answered with a web page, not its feed. Probably the web host's bot protection, which
+    now and then stops a CI runner's address; it passes by itself, so `run` tolerates it for a while."""
 
 
 def _text(element: ET.Element, tag: str) -> str:
@@ -52,7 +58,12 @@ def _parse_error(xml: bytes, error: ET.ParseError) -> ET.ParseError:
     near = " | ".join(_snippet(line, 160) for line in lines[first - 1:line_no])
     where = f"lines {first}-{line_no}" if first < line_no else f"line {line_no}"
     message = f"{error}; {len(xml)} bytes, starts {_snippet(xml, 80)}, {where}: {near}"
-    described = ET.ParseError(message)
+    kind = ET.ParseError
+    if re.match(rb"(\xef\xbb\xbf)?\s*<(!doctype\s+html|html)\b", xml, re.IGNORECASE):
+        kind = HtmlInsteadOfFeed
+        title = re.search(rb"<title[^>]*>(.*?)</title>", xml, re.IGNORECASE | re.DOTALL)
+        message = f"HTML page instead of a feed, title {_snippet(title[1], 80) if title else 'none'}; {message}"
+    described = kind(message)
     described.code, described.position = error.code, error.position
     return described
 

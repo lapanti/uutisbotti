@@ -113,7 +113,7 @@ Botti ei koskaan tulosta osoitetta lokiin, ja GitHub peittää secretit lokista.
    `state.json`illa lokissa on `[<id>] seeded N items, posted nothing`. Jos siinä on
    `fetch failed`, syötteen osoite on väärin.
 2. **Oikea ajo**: sama ilman rastia. Se seedaa ja committaa `state.json`in
-   (`chore(state): posted items <päivä>`). Discordiin ei tule vielä mitään: niin kuuluu.
+   (`chore(state): update <päivä>`). Discordiin ei tule vielä mitään: niin kuuluu.
 3. **Testipostaus**: poista `state.json`ista yksi kategorioihin osuvan, alle `max_age_days`
    päivää vanhan kirjoituksen tunniste (rivi listasta, huomaa pilkut) ja aja workflow uudelleen.
    Kirjoitus tulee kanavalle, ja tunniste palaa tiedostoon.
@@ -165,6 +165,12 @@ Ajojen lokit: Actions → **feed** → ajo → `python -m uutisbotti`. Jokainen 
   ennen uudempia. Ohita se: etsi lokirivin otsikolla kirjoitus syötteestä (selaimessa), lisää sen
   `<guid>` (tai `<link>`, jos guidia ei ole) lähteen `seen`-listaan `state.json`issa ja tee issue.
 - **`fetch failed: …`.** Syöte ei vastannut tai ei ole RSS 2.0:aa. Muut lähteet ajetaan silti.
+- **`fetch blocked since …: HTML page instead of a feed`.** Sivusto lähetti syötteen tilalla
+  HTML-sivun, luultavasti palveluntarjoajan bottisuojauksen välisivun. Se osuu satunnaisesti
+  GitHubin osoitteisiin ja on tähän asti mennyt ohi seuraaviin ajoihin mennessä. Kirjoituksia ei
+  katoa: ne postataan, kun syöte taas vastaa. Ajo epäonnistuu vasta, kun esto on kestänyt
+  vuorokauden. Pysyvä korjaus: pyydä sivuston ylläpitoa tai webhotellia päästämään `/feed/` läpi
+  bottisuojauksesta.
 - **`DISCORD_WEBHOOK_URL is not set`.** Secret puuttuu tai sen nimi on väärin (vaihe 4).
 - **State-commit epäonnistuu (`403`).** Settings → Actions → General → *Workflow permissions* →
   *Read and write permissions*.
@@ -193,7 +199,8 @@ Ajojen lokit: Actions → **feed** → ajo → `python -m uutisbotti`. Jokainen 
 
 Webhook ei näe kanavan historiaa, joten botin ainoa muisti on `state.json`. Siihen tallennetaan
 jokaisen lähteen kaikki nähdyt kohteet, myös suodatuksessa pois jääneet. CI committaa tiedoston
-takaisin repoon (`chore(state): posted items <päivä>`).
+takaisin repoon (`chore(state): update <päivä>`). Jos syötteen tilalla tulee HTML-sivu,
+`blocked_since` kertoo, mistä alkaen; onnistunut haku poistaa sen.
 
 - **Uusi lähde** (ei vielä `state.json`issa) merkitään ensimmäisellä ajolla nähdyksi postaamatta
   mitään. Syötteen vanhat kirjoitukset eivät siis tulvi kanavalle.
@@ -365,8 +372,9 @@ Workerin token vanheni). Siksi `feed` lähettää lopuksi pingin `HEALTHCHECK_UR
 onnistuneesta ajosta osoitteeseen sellaisenaan, epäonnistuneesta perään `/fail`. Esimerkiksi
 [healthchecks.io](https://healthchecks.io):ssa luo tarkistus, jonka aikataulu on cron
 `47 5,10,15 * * *` (UTC, Workerin ajat) ja armonaika 1 tunti, ja kopioi sen ping-osoite secretiksi.
-Palvelu hälyttää sekä `/fail`-pingistä että pingin puuttumisesta. Ilman secretiä, `dry_run`-ajossa
-ja `page_image`-ajossa askel ohitetaan.
+Palvelu hälyttää sekä `/fail`-pingistä että pingin puuttumisesta. Alle vuorokauden
+kestänyt syötteen esto (`fetch blocked`) lasketaan onnistuneeksi ajoksi. Ilman secretiä,
+`dry_run`-ajossa ja `page_image`-ajossa askel ohitetaan.
 
 Webhook: Discord-kanavan asetukset → Integraatiot → Webhookit → Uusi webhook → Kopioi webhookin URL.
 Lisää se repoon: Settings → Secrets and variables → Actions → New repository secret
